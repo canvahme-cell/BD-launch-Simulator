@@ -25,6 +25,9 @@ export const TALES: { id: string; x: number; z: number; r: number; bn: string; e
   { id: 'bhola', x: 66520, z: 118262, r: 3500, bn: 'ভোলা', en: 'Bhola', tb: 'বাংলাদেশের সবচেয়ে বড় দ্বীপ। একদিকে মেঘনা, অন্যদিকে তেঁতুলিয়া।', te: 'The largest island of Bangladesh, with the Meghna on one side and the Tentulia on the other.' },
   { id: 'kirtan', x: 38558, z: 127244, r: 3500, bn: 'কীর্তনখোলা ও বরিশাল', en: 'Kirtankhola and Barishal', tb: 'খাল আর নদীর শহর বরিশালকে অনেকে বাংলার ভেনিস বলেন।', te: 'Barishal, a town of canals and rivers, is often called the Venice of Bengal.' },
   { id: 'payra', x: 34978, z: 153220, r: 1600, bn: 'পায়রা সেতু', en: 'Payra bridge', tb: 'লেবুখালীতে পায়রা নদীর ওপর তারে টানা সেতু, চালু হয় ২০২১ সালে।', te: 'A cable-supported bridge over the Payra at Lebukhali, opened in 2021.' },
+  { id: 'rangabali', x: 42599, z: 201694, r: 3500, bn: 'রাঙ্গাবালী', en: 'Rangabali', tb: 'পটুয়াখালীর দ্বীপ উপজেলা, চারদিকে নদী আর সাগর। দক্ষিণে সোনারচরের সৈকত আর বন।', te: 'An island upazila of Patuakhali between river and sea, with the beach and forest of Sonarchar to the south.' },
+  { id: 'payraport', x: 28800, z: 206300, r: 3000, bn: 'পায়রা বন্দর', en: 'Payra port', tb: 'রাবনাবাদ চ্যানেলের তীরে দেশের তৃতীয় সমুদ্রবন্দর।', te: 'The third seaport of Bangladesh, on the Rabnabad channel.' },
+  { id: 'kalapara', x: 22969, z: 206772, r: 2200, bn: 'কলাপাড়া', en: 'Kalapara', tb: 'আন্ধারমানিক নদীর তীরের শহর, অন্য নাম খেপুপাড়া। কুয়াকাটা সমুদ্রসৈকত এই উপজেলাতেই।', te: 'A town on the Andharmanik, also called Khepupara. Kuakata beach lies in this upazila.' },
   { id: 'monpura', x: 98046, z: 172949, r: 4500, bn: 'মনপুরা', en: 'Monpura', tb: 'মেঘনার মোহনায় ভোলা জেলার এক দ্বীপ উপজেলা। চারদিকে শুধু জল আর চর।', te: 'An island upazila of Bhola at the mouth of the Meghna, water and chars all round.' },
   { id: 'hatiya', x: 109659, z: 167194, r: 4500, bn: 'হাতিয়া ও নিঝুম দ্বীপ', en: 'Hatiya and Nijhum Dwip', tb: 'নোয়াখালীর দ্বীপ। দক্ষিণের নিঝুম দ্বীপে চিত্রা হরিণের পাল দেখা যায়।', te: 'An island of Noakhali. Herds of spotted deer live on Nijhum Dwip to its south.' }];
 // ---- decisions: text, two answers, and what each does [money, comfort, reputation, fuel, line said back]
@@ -60,9 +63,10 @@ export class Voyage {
   }
   /** Other boats keep out of the nets. */
   blocks(x: number, z: number) { for (const n of this.nets) { if (n.sunk || n.done) continue; const dx = x - n.x, dz = z - n.z, f = dx * Math.cos(n.a) + dz * Math.sin(n.a); if (Math.abs(f) > 40) continue; const l = -dx * Math.sin(n.a) + dz * Math.cos(n.a), t = this.tip(n); if (l > Math.min(n.off, t) - 4 && l < Math.max(n.off, t) + 4) return true; } return false; }
-  zone(s: number) { return this.zones.find(z => s > z.s0 && s < z.s1) || null; }
+  boats = 0; zone(s: number) { return this.zones.find(z => s > z.s0 && s < z.s1) || null; }
   private pay(bn: string, en: string, n: number) { this.log.extra += n; const t = T(bn, en), r = this.log.notes.find(q => q[0] === t); if (r) r[1] += n; else this.log.notes.push([t, n]); }
-  ease(d: number) { this.log.cf = cl(this.log.cf + d, 0, 100); }
+  /** Shade, seats and a canteen on the roof soften every jolt. */
+  soft = 0; ease(d: number) { if (d < 0) d *= 1 - this.soft * .1; else d *= 1 + this.soft * .25; this.log.cf = cl(this.log.cf + d, 0, 100); }
   private side(s: number, d: number) { const p = this.path!.at(s); return geo.ray(p.x, p.z, p.a + d * Math.PI / 2, 260, 10); }
   honk(g: Me) { this.honkAt = this.t; for (const n of this.nets) if (!n.done && !n.pull && Math.hypot(n.x - g.x, n.z - g.z) < 520) { n.pull = .01; ui.toast(T('জেলে হর্ন শুনে জাল গুটিয়ে নিচ্ছেন।', 'The fisherman hears you and hauls in his net.'), false, 2600); break; } }
   /** PA announcements. Returns true when one was made. */
@@ -87,7 +91,7 @@ export class Voyage {
     if (this.ask) { this.ask.t -= dt; const e = document.querySelector('#ask .tm') as HTMLElement | null; if (e) e.style.width = this.ask.t / (g.auto ? 9 : 16) * 100 + '%'; if (this.ask.t < 0) this.answer(0); }
     else if (this.taleOn > 0) { if ((this.taleOn -= dt) <= 0) { ui.ask(''); this.busy = false; } }
     else if (free && g.warp <= 4) {
-      if ((this.taleT -= dt) < 0) { const q = TALES.find(q => !S.tales.includes(q.id) && Math.hypot(q.x - g.x, q.z - g.z) < q.r); this.taleT = q ? 26 : 3; if (q) { S.tales.push(q.id); S.money += 500; store(); this.taleOn = 11; this.busy = true; ui.ask(`<b>${T(q.bn, q.en)}</b><p>${T(q.tb, q.te)}</p><span class="sm dim">${T('নদীর খাতায় লেখা হলো', 'Added to your river book')}, ${num(S.tales.length)}/${num(TALES.length)}</span>`, () => { this.taleOn = .01; }); return; } }
+      if ((this.taleT -= dt) < 0) { const q = TALES.find(q => !S.tales.includes(q.id) && Math.hypot(q.x - g.x, q.z - g.z) < q.r); this.taleT = q ? 26 : 3; if (q) { S.tales.push(q.id); S.money += 500; store(); ui.toast(`<b>${T(q.bn, q.en)}</b> ${T('নদীর খাতায় লেখা হলো', 'Added to your river book')}`, false, 4200, () => { this.taleOn = 11; this.busy = true; ui.ask(`<b>${T(q.bn, q.en)}</b><p>${T(q.tb, q.te)}</p>`, () => { this.taleOn = .01; }); }); return; } }
       if (!m && (this.cardT -= dt) < 0) { const list = CARDS.map((_, i) => i).filter(i => !this.used.has(i) && (!CARDS[i].ok || CARDS[i].ok!(this.night()))); if (!list.length) this.cardT = 1e9; else { const i = list[R() * list.length | 0], k = CARDS[i]; this.used.add(i); this.ask = { c: i, t: g.auto ? 9 : 16 }; this.busy = true; snd.beep(700, .05); ui.ask(`<b>${T(k.w, k.e)}</b><p>${T(k.t, k.te)}</p><div class="row">${k.a.map((a, j) => `<button data-an="${j}">${T(a[0], a[1])}${a[2] ? ` (${taka(-a[2])})` : ''}</button>`).join('')}</div><i class="tm"></i>`, undefined, j => this.answer(j)); } }
     }
     // the police boat keeps station off the quarter
@@ -105,7 +109,7 @@ export class Voyage {
     else if (k === 2 && W > 90) { const o = at(wide * Math.min(75, W * .5)); this.pods.push({ s, ...o, a: q.a + (R() - .5), t: -14, seen: false }); }
     else if (k === 3 && hand && !this.manDone && Math.abs(g.kn) > 5 && R() < .6 && !this.man) this.fall(g);
   }
-  fall(g: Me) { this.manDone = true; const c = Math.cos(g.a), s = Math.sin(g.a); this.man = { x: g.x - c * 40 - s * 16, z: g.z - s * 40 + c * 16, t: 210 }; snd.beep(880, .14); setTimeout(() => snd.beep(880, .14), 260); ui.toast(T('একজন যাত্রী পানিতে পড়ে গেছেন! লঞ্চ ঘুরিয়ে লাল আলোর কাছে আস্তে যান।', 'Man overboard! Turn round and come slowly to the red beam.'), true, 5200); }
+  fall(g: Me) { this.manDone = true; const c = Math.cos(g.a), s = Math.sin(g.a); this.man = { x: g.x - c * 40 - s * 16, z: g.z - s * 40 + c * 16, t: 210 + this.boats * 25 }; snd.beep(880, .14); setTimeout(() => snd.beep(880, .14), 260); ui.toast(T('একজন যাত্রী পানিতে পড়ে গেছেন! লঞ্চ ঘুরিয়ে লাল আলোর কাছে আস্তে যান।', 'Man overboard! Turn round and come slowly to the red beam.'), true, 5200); }
   get manLeft() { return this.man ? this.man.t : -1; }
   private draw(_L = 0) {
     let f = 0; const t = this.t, put = (m: THREE.InstancedMesh, i: number, x: number, y: number, z: number, ry: number, rx = 0, rz = 0) => m.setMatrixAt(i, this.M.compose(this.v.set(x - O.x, y, z - O.z), this.q.setFromEuler(this.e.set(rx, -ry, rz, 'YXZ')), this.one)); let j = 0;

@@ -27,8 +27,8 @@ export const seats = (id: string, f: Fare) => { const m = SHIPS[id]; return f ==
 /** Share of places sold: good name fills them, a dear ticket empties them. */
 export const sold = (f: Fare) => cl((.55 + S.rep * .08) * (1.62 - .62 * S.fares[f] ** 1.35), 0, 1);
 export const price = (f: Fare, km: number) => Math.max(10, Math.round(FARES.find(q => q[0] === f)![3] * S.fares[f] * km / 5) * 5);
-export const income = (id: string, km: number) => FARES.reduce((a, [f, , , k]) => a + seats(id, f) * sold(f) * k * S.fares[f] * km, 0);
-export const heads = (id: string) => Math.round(FARES.reduce((a, [f]) => a + seats(id, f) * sold(f) * (f === 'single' || f === 'vip' ? 2 : 1), 0));
+export const income = (id: string, km: number) => SHIPS[id].form === 'cargo' ? km * 720 : FARES.reduce((a, [f, , , k]) => a + seats(id, f) * sold(f) * k * S.fares[f] * km, 0);
+export const heads = (id: string) => SHIPS[id].form === 'cargo' ? 7 : Math.round(FARES.reduce((a, [f]) => a + seats(id, f) * sold(f) * (f === 'single' || f === 'vip' ? 2 : 1), 0));
 // ---- canteen
 export type Food = 'ilish' | 'cha' | 'muri';
 export const FOODS: [Food, string, string, number, number, number, number][] = [['ilish', 'ইলিশ-ভাত', 'Hilsa and rice', 140, 230, .16, .5], ['cha', 'চা', 'Tea', 6, 15, .6, 0], ['muri', 'ঝালমুড়ি', 'Jhalmuri', 12, 25, .35, .2]]; // cost, price, share of passengers who want it, share that spoils

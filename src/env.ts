@@ -83,7 +83,8 @@ export const WXNAME: Record<Wx, [string, string]> = { clear: ['পরিষ্�
 export class Env {
   time = 17.25; wx: Wx = 'clear'; cur = { ...WX.clear }; wind = .2; night = 0; onThunder = (_d: number) => {};
   sun = new THREE.DirectionalLight('#fff', 3); hemi = new THREE.HemisphereLight('#bcd', '#5a5b3c', 1);
-  sky: THREE.Mesh; rain: THREE.LineSegments; fog = new THREE.FogExp2('#cde', .0001);
+  /** How far a good radar set and lamp push the murk back. */
+  sight = 1; sky: THREE.Mesh; rain: THREE.LineSegments; fog = new THREE.FogExp2('#cde', .0001);
   private flash = 0; private next = 5; private tmp = new THREE.Color(); private boom: number[] = [];
   constructor(scene: THREE.Scene) {
     scene.fog = this.fog;
@@ -144,7 +145,7 @@ export class Env {
     this.boom = this.boom.filter(b => { if ((b - dt) <= 0) { this.onThunder(b); return false; } return true; }).map(b => b - dt);
     this.flash = Math.max(0, this.flash - dt * 3.2); U.uFlash.value = this.flash > .5 ? this.flash : this.flash * (Math.sin(this.flash * 40) > 0 ? 1 : .3);
     U.uMist.value = THREE.MathUtils.clamp(1 - Math.abs(this.time - 6.1) / 1.5, 0, 1) * .95 * (1 - c.wind) * (this.wx === 'fog' ? 0 : 1); if (this.flash > .02) { this.hemi.intensity += this.flash * 2.4; this.hemi.color.lerp(q.set('#dfe8ff'), this.flash * .6); U.uAmb.value.addScalar(this.flash * .7); }
-    U.uFog.value = 1 / c.vis * (1 + this.night * .15); this.fog.density = .82 / c.vis; this.fog.color.copy(U.uHor.value).addScalar(this.flash * .3);
+    const see = c.vis * (this.wx === 'fog' || this.wx === 'storm' ? this.sight : 1); U.uFog.value = 1 / see * (1 + this.night * .15); this.fog.density = .82 / see; this.fog.color.copy(U.uHor.value).addScalar(this.flash * .3);
     U.uNight.value = this.night; U.uCloud.value = c.cloud; U.uChop.value = c.chop; U.uWet.value = c.rain;
     // rough water only builds where the river is wide
     const open = Math.min(1, (geo.ray(wx, wz, 0, 1400, 200) + geo.ray(wx, wz, 2.1, 1400, 200) + geo.ray(wx, wz, 4.2, 1400, 200)) / 3000);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Geo, rng } from './mesh';
 import { U } from './env';
 /** Jointed, animated people in one draw call. The vertex shader bends every limb from a pose number, so nothing is skinned on the CPU. */
-export const POSE = { stand: 0, walk: 1, eat: 2, cards: 3, sell: 4, steer: 5, sit: 6, lean: 7 } as const;
+export const POSE = { stand: 0, walk: 1, eat: 2, cards: 3, sell: 4, steer: 5, sit: 6, lean: 7, wave: 8 } as const;
 export type Pose = keyof typeof POSE;
 export interface Actor { pose: Pose; x: number; y: number; z: number; rot: number; look: number; ph?: number; amp?: number }
 // part ids: 0 trunk 1 head 2/3 upper arm L/R 4/5 forearm 6/7 thigh 8/9 shin 10 food cone 11 cards 12 skirt 13 long hair or scarf
@@ -43,6 +43,7 @@ vec3 pose(vec3 p,float w){
   if(k==4.){sa=.55;eb=.95+sin(uT*15.+sd)*.12;ey=-sd*.45;hp=-.15;}
   if(k==5.){sa=.95+.1*sin(uT*.9)*sd;eb=.45;ey=-sd*.12;}
   if(k==7.){sa=.75;eb=.75;ey=-sd*.75;lean=.16;a=sd>0.?.05:-.06;}
+  if(k==8.){if(sd>0.){sa=2.55+.12*sin(uT*2.+iP.y);eb=.35+.42*sin(uT*7.+iP.y*9.);}else{sa=.06;eb=.25;}hy=.15*sin(uT+iP.y);}
   if(k==0.){sa=.05+.04*sin(uT*.9+iP.y);eb=.2;}
   lean+=uJolt*(sit?.35:.55)*sin(uT*7.+iP.y);sa+=uJolt*sd*.7*(sit?.4:1.);
   float vis=1.;if(part==10.)vis=float(k==2.);if(part==11.)vis=float(k==3.);if(part==12.)vis=step(.5,iP.w);if(part==13.)vis=float(iP.w==2.);if(w>.5)p*=vis;

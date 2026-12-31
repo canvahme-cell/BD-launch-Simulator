@@ -4,7 +4,7 @@ from scipy.ndimage import distance_transform_edt as edt,label
 from shapely.geometry import LineString,Point
 W,S,E,N=90.0,21.75,91.35,23.85;C=1/3000;DX=111320*math.cos(math.radians(22.9))*C;DY=110700*C
 z=np.load('cells.npz');wat=z['water'];H,WW=wat.shape;m=wat>=128
-G=dict(dhaka=(90.4100,23.7055),fatullah=(90.4790,23.6300),munshiganj=(90.5290,23.5590),chandpur=(90.6440,23.2330),barishal=(90.3740,22.7010),bhola=(90.6500,22.7850),patuakhali=(90.3350,22.3650),amtali=(90.2230,22.1330),betua=(90.8300,22.1900),monpura=(90.9500,22.2900),hatiya=(91.0700,22.3400))
+G=dict(dhaka=(90.4100,23.7055),fatullah=(90.4790,23.6300),munshiganj=(90.5290,23.5590),chandpur=(90.6440,23.2330),barishal=(90.3740,22.7010),bhola=(90.6500,22.7850),patuakhali=(90.3350,22.3650),amtali=(90.2230,22.1330),betua=(90.8300,22.1900),monpura=(90.9500,22.2900),hatiya=(91.0700,22.3400),rangabali=(90.4154,22.0281),kalapara=(90.2246,21.9828))
 st=2 # route grid = 2 cells
 M=m[:H//st*st,:WW//st*st].reshape(H//st,st,WW//st,st).mean((1,3))>=.5
 dist=edt(M)
@@ -17,9 +17,15 @@ for k,p in G.items():
     r,c=cell(p);sn[k]=(int(idx[0][r,c]),int(idx[1][r,c]));print(k,'snap m',round(dd[r,c]*73),'w',round(dist[sn[k]]*73))
 t=time.time();mc=MCP_Geometric(cost,sampling=(DY*st,DX*st));mc.find_costs([sn['dhaka']],list(sn.values()));print('mcp',time.time()-t)
 rt={}
+def via(a,b):
+    # launches to b call at a on the way: follow a's channel as far as it is shared, then a's own way on to b
+    p=mc.traceback(sn[a]);m2=MCP_Geometric(cost,sampling=(DY*st,DX*st));m2.find_costs([sn[a]],[sn[b]]);q=m2.traceback(sn[b])
+    at={c:i for i,c in enumerate(q)};i=next(i for i,c in enumerate(p) if any((c[0]+u,c[1]+v) in at for u in(-1,0,1) for v in(-1,0,1)))
+    j=max(at[(p[i][0]+u,p[i][1]+v)] for u in(-1,0,1) for v in(-1,0,1) if (p[i][0]+u,p[i][1]+v) in at)
+    return p[:i+1]+q[j:]
 for k in G:
     if k=='dhaka':continue
-    p=mc.traceback(sn[k]);bad=sum(not M[a] for a in p)
+    p=via('rangabali',k) if k=='kalapara' else mc.traceback(sn[k]);bad=sum(not M[a] for a in p)
     xy=[((c+.5)*st*DX,(r+.5)*st*DY) for r,c in p]
     L=LineString(xy);rt[k]=dict(cells=p,xy=xy)
     print(k,'km',round(L.length/1000,1),'nonwater',bad,'min clear m',round(min(dist[a] for a in p[4:-4])*73))

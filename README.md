@@ -73,3 +73,12 @@ Depth, tide height and current are estimates made for the game, not survey data.
 **Playing online.** On claude.ai the page uses that site's shared store and live room. Hosted elsewhere, two tabs of one browser can play together, but distant players and the weekly table need a server of your own behind `src/net.ts`.
 
 **Photographs looked at for the ghats** (none are included): Barishal terminal by "Lonely Explorer" (CC BY-SA 4.0) and Patuakhali launch ghat by Shahriar Islam Alvi (public domain), both on Wikimedia Commons.
+
+## Shipyard, new vessels, wireless and hybrid speed
+
+- **Shipyard** (`src/yard.ts`): the launch floats in midstream and is turned by dragging. Tabs: launches (new, own, used), upgrades, paint, repair, build your own. Eight parts with five steps each; `fit()` in `src/ship.ts` draws every step. `Own.wear` (0-100) grows with distance and knocks, shows as rust and is scraped off in dock. Test drives are free and last two minutes.
+- **Forms** (`Model.form`, `Model.look`): five looks of the double-decked launch, a small launch, a paddle steamer, a catamaran and a sand carrier. Sizes, prices and looks are game values, not surveys of the real vessels.
+- **Wireless** (`src/hail.ts`): eight ready messages and free text. Other vessels answer and act (change side, slow down, go ahead). Text from friends online is escaped and cut to 70 characters.
+- **Hybrid high speed**: x2, x4 and x8 with the player steering. With the wheel let go the helmsman keeps the channel; `pace()` in `src/main.ts` slows the clock near vessels, banks and bridge piers.
+- **Berth mark**: `berthMark()` in `src/props.ts` outlines the slot the game keeps for the player. It is not a real pontoon number.
+- **Rangabali and Kalapara**: ghat positions come from the "Korolia Launch Terminal" and Kalapara launch ghat entries in Overture Maps. `tools/route.py` sends the Kalapara launch by Koralia, as the real service is advertised.
