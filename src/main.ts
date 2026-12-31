@@ -17,6 +17,7 @@ import { Avatar, inside } from './walk';
 import { hull, box, meet, knock, mass, inertia, type Body, type Contact } from './collide';
 import { Pip } from './pip';
 import { guide } from './nav';
+import * as day from './clock';
 import { Pool, Traffic, type Boat } from './traffic';
 import { GHATS, SHIPS, river } from './data';
 import { S, T, num, taka, load, store, clock, mmss, own } from './save';
@@ -122,6 +123,7 @@ const failed = (e: unknown) => { console.error(e); busy(false); ui.toast(T('ম�
 async function depart(id: string, roof: boolean) {
   const m = me(), path = sail(S.at, id), km = path.len / 1000, need = km * .22; if (m.hull < 15) return ui.toast(T('হাল খুব খারাপ। আগে মেরামত করুন।', 'The hull is too damaged. Repair first.'), true); if (m.fuel < need) return ui.toast(T(`এই পথে ${num(need)}% জ্বালানি লাগবে। আগে জ্বালানি নিন।`, `This trip needs ${num(need)}% fuel. Fill up first.`), true);
   const b = berthOf(S.at), p = pay(id) * (roof ? 1.3 : 1), M = mod(), pax = Math.round((M.cap + M.cabin * 2) * (.55 + S.rep * .08) * (roof ? 1.3 : 1));
+  if (S.day && S.start >= 0) env.time = S.start; S.hour = env.time;
   await begin(mk({ to: id, path, title: T(GHATS[id].bn, GHATS[id].en), pay: Math.round(p), pax, roof, again: () => depart(id, roof) }), b.x, b.z, b.h); G.cast = 1; G.s = 0; castOff = { ...b, id: S.at }; snd.horn(1, 1, 1.4);
   ui.toast(T(`${num(pax)} জন যাত্রী উঠেছে। টেলিগ্রাফ চালালেই লঞ্চ পেছনে সরে ঘাট ছাড়বে।`, `${num(pax)} passengers aboard. Work the telegraph and she backs off the quay.`));
 }
@@ -137,10 +139,10 @@ function finish(win: boolean, why = '') {
   if (win && t.kind === 'trip') { const d = Math.max(0, 1 - t.dmg / 45), tip = Math.round(t.pay * .15 * d * (t.hold / 100)), got = Math.round(t.pay * (.55 + .45 * d)) + tip; stars = t.dmg < 3 && t.hold > 70 ? 3 : t.dmg < 15 ? 2 : 1; S.money += got; S.trips++; S.carried += t.pax; S.rep = clamp(S.rep + (stars - 1.8) * .12, 1, 5); S.at = t.to; rows.push([T('যাত্রী', 'Passengers'), num(t.pax)], [T('ভেড়ানোর নিপুণতা', 'Berthing skill'), num(t.hold) + '%'], [T('ধাক্কার ক্ষতি', 'Damage'), num(t.dmg) + '%'], [T('আয়', 'Earned'), taka(got)]); }
   else if (win) { const rank = t.kind === 'race' ? 1 + t.rivals.filter(b => b.done).length : 0; stars = t.kind === 'race' ? clamp(4 - rank, 1, 3) : t.kind === 'rescue' ? (t.save.filter(s => s.got).length > 5 ? 3 : t.save.filter(s => s.got).length > 3 ? 2 : 1) : t.dmg < 3 && t.hold > 60 ? 3 : t.dmg < 15 ? 2 : 1; const got = Math.round(t.pay * [0, .4, .7, 1][stars]); S.money += got; S.stars[t.kind] = Math.max(S.stars[t.kind] || 0, stars); if (t.daily) S.daily = new Date().toDateString(); if (rank) rows.push([T('স্থান', 'Place'), num(rank)]); if (t.kind === 'rescue') rows.push([T('উদ্ধার', 'Rescued'), num(t.save.filter(s => s.got).length) + '/' + num(6)]); rows.push([T('সময়', 'Time'), mmss(t.t)], [T('ধাক্কার ক্ষতি', 'Damage'), num(t.dmg) + '%'], [T('পুরস্কার', 'Reward'), taka(got)]); }
   else S.rep = Math.max(1, S.rep - .05);
-  m.hull = Math.max(m.hull, 5); store(); snd.ding(win); ui.result(win, win ? (t.kind === 'race' && stars < 3 ? T('রেস শেষ', 'Race finished') : T('শাবাশ, ক্যাপ্টেন!', 'Well done, Captain!')) : why, stars, rows, t.kind !== 'trip' || !win);
+  m.hull = Math.max(m.hull, 5); if (t.kind === 'trip') S.hour = env.time; store(); snd.ding(win); ui.result(win, win ? (t.kind === 'race' && stars < 3 ? T('রেস শেষ', 'Race finished') : T('শাবাশ, ক্যাপ্টেন!', 'Well done, Captain!')) : why, stars, rows, t.kind !== 'trip' || !win);
 }
 async function dockView() {
-  busy(true); clearSave(); G.trip = null; setCam(0, true); if (env.wx === 'storm' || env.wx === 'fog') env.setWx('clear', true); const b = berthOf(S.at); await place(b.x, b.z, b.h, S.at === 'dhaka' ? sail('dhaka', 'fatullah') : sail(S.at, 'dhaka')); G.mode = 'dock'; G.paused = false; ui.dock(); busy(false);
+  busy(true); clearSave(); if (G.trip && G.trip.kind !== 'trip') env.time = S.hour; G.trip = null; setCam(0, true); if (env.wx === 'storm' || env.wx === 'fog') env.setWx('clear', true); const b = berthOf(S.at); await place(b.x, b.z, b.h, S.at === 'dhaka' ? sail('dhaka', 'fatullah') : sail(S.at, 'dhaka')); G.mode = 'dock'; G.paused = false; ui.dock(); busy(false);
 }
 queueMicrotask(() => ui.onPick(n => { setCam(n); if (!n) setAuto(false); }));
 const showTele = () => { document.querySelectorAll('#tele div').forEach(e => { const n = +(e as HTMLElement).dataset.n!; e.classList.toggle('on', n === G.tele || (n === -3 && G.tele === -2)); }); $('#bw') && ($('#bw').textContent = '×' + num(G.warp), $('#bw').classList.toggle('on', G.warp > 1), $('#ba').classList.toggle('on', G.auto), $('#bl').classList.toggle('on', G.lamp)); };
@@ -166,7 +168,7 @@ ui.bind({
   up: k => { const c = { engine: 60000, hull: 45000, cabin: 55000 }[k] * (me().up[k] + 1); if (S.money >= c && me().up[k] < 3) { S.money -= c; me().up[k]++; store(); snd.ding(); } },
   fix: () => { const c = (100 - me().hull) * 450, k = Math.min(1, S.money / c); S.money -= c * k; me().hull += (100 - me().hull) * k; store(); ui.dock(); }, fuel: () => { const c = (100 - me().fuel) * 260, k = Math.min(1, S.money / c); S.money -= c * k; me().fuel += (100 - me().fuel) * k; store(); ui.dock(); },
   tele: n => { if (!G.auto || n < G.tele || true) setTele(n); }, wheel: v => { if (G.auto && v !== null && Math.abs(v) > .12) setAuto(false); wheelIn = v; }, horn: () => honk(), cam: () => ui.cams(CAMS.map(c => ({ t: T(c[0], c[1]), d: T(c[2], c[3]) })), G.cam, setCam), joy: (x: number, y: number) => { joy.x = x; joy.y = y; }, hop: (d: number) => { if (!av.hop(d)) ui.toast(d > 0 ? T('এটাই সবচেয়ে ওপরের তলা।', 'This is the top.') : T('এটাই নিচের তলা।', 'This is the lowest deck.'), false, 1200); }, outfit: () => { S.avatar = ((S.avatar || 0) + 1) % 4; store(); av.look = 90 + S.avatar; cast.list[0].look = av.look; cast.put(0, true); }, lamp: () => { G.lamp = !G.lamp; showTele(); ui.pad(G.la1, G.lp1, G.lamp); if (G.lamp && !lampTold) { lampTold = true; ui.toast(T('চাকতি টেনে আলো ঘোরান। মাঝে আনতে দুবার চাপুন।', 'Drag the pad to aim the light. Double-tap to centre it.'), false, 4200); } }, aim: (a: number, p: number) => { G.la1 = a; G.lp1 = p; }, auto: () => setAuto(!G.auto),
-  warp: () => { if (G.trip?.kind !== 'trip') return ui.toast(T('মিশনে সময় দ্রুত করা যায় না।', 'Time cannot be sped up in missions.')); if (!G.auto) { setAuto(true); if (!G.auto) return; } G.warp = G.warp >= 32 ? 1 : G.warp * 2; showTele(); }, pause: () => { G.paused = true; if (!$('.veil')) ui.pause(G.trip?.kind !== 'trip'); }, berth: () => berth(), quality: () => setQ(), mute: () => snd.setMute(S.mute), wx: w => env.setWx(w, true),
+  warp: () => { if (G.trip?.kind !== 'trip') return ui.toast(T('মিশনে সময় দ্রুত করা যায় না।', 'Time cannot be sped up in missions.')); if (!G.auto) { setAuto(true); if (!G.auto) return; } G.warp = G.warp >= 32 ? 1 : G.warp * 2; showTele(); }, pause: () => { G.paused = true; if (!$('.veil')) ui.pause(G.trip?.kind !== 'trip'); }, berth: () => berth(), hour: h => { env.time = h < 0 ? day.next(env.time, 0) : h; S.hour = env.time; }, now: () => day.face(env.time), quality: () => setQ(), mute: () => snd.setMute(S.mute), wx: w => env.setWx(w, true),
   trips: () => Object.keys(GHATS).filter(k => k !== S.at).map(id => { const L = pathBetween(S.at, id).len; return { id, km: L / 1000, pay: pay(id), min: Math.max(1, Math.round(L / (topKn() * .514 * 3) / 60 / (L > 15000 ? 8 : 2) + 1.5)) }; }).sort((a, b) => a.km - b.km), pos: () => ({ x: G.x, z: G.z, a: G.a, path: G.trip ? G.trip.path : null }), wxNow: () => env.wx,
 });
 function swap() { takeShip(); const c = berthOf(S.at); G.x = c.x; G.z = c.z; G.a = c.h; }
@@ -197,7 +199,6 @@ function sim(dt: number) {
   const v = G.kn * .514 * k; G.lat += (yr * v * -.35 - G.lat) * Math.min(1, dt); const wind = env.wind > .7 ? (env.wind - .7) * 2.2 : 0;
   G.x += (Math.cos(G.a) * v - Math.sin(G.a) * G.lat + wind * .6) * dt; G.z += (Math.sin(G.a) * v + Math.cos(G.a) * G.lat + wind * .3) * dt;
   me().fuel = Math.max(0, me().fuel - Math.abs(v) * dt / 1000 * .2 * (.4 + Math.abs(G.tele) / 5));
-  env.time = (env.time + dt * k / 3600 * (t.kind === 'trip' ? 1 : 0)) % 24;
   // banks and chars
   const c = Math.cos(G.a), s = Math.sin(G.a); for (const [f, l] of [[.46, 0], [.2, .5], [.2, -.5], [-.3, .5], [-.3, -.5], [-.48, 0]]) { const px = G.x + c * f * L - s * l * ship.B, pz = G.z + s * f * L + c * l * ship.B, w = geo.water(px, pz); if (w < .5) { const e = 25, gx = geo.water(px + e, pz) - geo.water(px - e, pz), gz = geo.water(px, pz + e) - geo.water(px, pz - e), n = Math.hypot(gx, gz) || 1, m = (.5 - w) * 9 * dt + .4 * dt; G.x += gx / n * m * 2; G.z += gz / n * m * 2; const sp = Math.abs(G.kn); if (sp > 2.2 && performance.now() - hurtAt > 700) hurt(sp * .7, T('চরে ঠেকেছে! পেছনে চালিয়ে নামুন।', 'Aground! Go astern to back off.')); G.kn *= Math.exp(-dt * 2.6); agr += dt; if (G.auto && agr > 9) { agr = 0; setAuto(false); } } }
   agr = Math.max(0, agr - dt * .5);
@@ -249,7 +250,7 @@ function radar() {
 }
 const put = (id: string, v: string) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
 function hud() {
-  const t = G.trip; if (!t || !$('#radar')) return; const left = Math.max(0, t.end - G.s), rv = river(G.x, G.z); put('#kn', num(Math.abs(G.kn), 1)); put('#river', T(rv[0], rv[1]) + ', ' + clock(env.time));
+  const t = G.trip; if (!t || !$('#radar')) return; const left = Math.max(0, t.end - G.s), rv = river(G.x, G.z); put('#kn', num(Math.abs(G.kn), 1)); put('#river', T(rv[0], rv[1]) + ', ' + day.face(env.time));
   ($('#trip .bar i') as HTMLElement).style.width = clamp((G.s - t.start) / t.total, 0, 1) * 100 + '%'; put('#left', t.kind === 'rescue' ? `${num(t.save.filter(r => r.got).length)}/${num(6)} ${T('উদ্ধার', 'rescued')}` : `${num(left / 1000, 1)} ${T('কিমি বাকি', 'km to go')}`);
   put('#note', t.kind === 'race' ? `${T('স্থান', 'Place')} ${num(1 + t.rivals.filter(b => b.s > G.s).length)}/${num(1 + t.rivals.length)}` : t.limit ? `${T('সময়', 'Time')} ${mmss(t.limit - t.t)}` : `${T('হাল', 'Hull')} ${num(me().hull)}%  ${T('জ্বালানি', 'Fuel')} ${num(me().fuel)}%`);
   $('#dockb').hidden = !G.dockable || G.mode !== 'sail';
@@ -284,6 +285,8 @@ const hulls: (Hull & { key: object })[] = [], thrust = () => G.mode === 'sail' ?
 function step(dt: number) {
   clockT += dt; const run = !G.paused; let sdt = run ? dt * (G.mode === 'sail' ? G.warp : 1) : 0;
   if (geo.loading()) sdt = 0; // never sail off the map while tiles arrive
+  if (run && (!G.trip || G.trip.kind === 'trip')) { // the clock runs on: dawn, noon, dusk and night follow by themselves
+    const was = day.phase(env.time); env.time = day.next(env.time, G.mode === 'sail' ? dt * (1 + Math.log2(G.warp) * .5) : dt); const now = day.phase(env.time); if (now !== was && G.mode === 'sail') { S.hour = env.time; if (now === 4 || now === 5) { if (G.auto && !G.lamp) { G.lamp = true; ui.pad(G.la1, G.lp1, true); showTele(); } ui.toast(now === 4 ? T('সন্ধ্যা নামছে। হেডলাইট জ্বালান।', 'Dusk is falling. Switch on the headlight.') : T('রাত হয়েছে। হেডলাইট আর রাডার দেখে চলুন।', 'Night. Steer by headlight and radar.')); } else if (now === 0) ui.toast(T('ভোর হচ্ছে।', 'Day is breaking.')); } }
   if (G.mode === 'sail' && sdt) { let r = sdt; while (r > 1e-5 && G.mode === 'sail') { const h = Math.min(.034, r); sim(h); r -= h; } }
   if (G.mode === 'berth' && run) { // swing till the bow faces the quay, then slide in between the others
     G.tw = Math.min(1, G.tw + dt / 10); const b = berthOf(G.trip!.to), k = easeIO(G.tw / .52), k2 = easeIO((G.tw - .44) / .56); G.x = G.from.x + (b.p.x - G.from.x) * k + (b.x - b.p.x) * k2; G.z = G.from.z + (b.p.z - G.from.z) * k + (b.z - b.p.z) * k2; G.a = G.from.a + (berthTo.a - G.from.a) * easeIO(G.tw / .5); G.kn = G.tw < .96 ? 1 + 2.4 * Math.sin(Math.PI * clamp((G.tw - .4) / .6, 0, 1)) : G.kn * .9; if (G.tw >= 1) { G.kn = 0; G.a = b.h; G.heelV += .012; G.pitchV += .012; snd.bump(.6); finish(true); } }
@@ -326,7 +329,7 @@ env.onThunder = snd.thunder; traffic.onHonk = (d, p) => snd.horn(clamp(1 - d / 3
 // ---- boot
 (async () => {
   prog(15); await Promise.all([geo.init(), ...['800 40px "Baloo Da 2"', '700 40px "Baloo Da 2"', '600 20px "Hind Siliguri"', '500 20px "Hind Siliguri"'].map(f => document.fonts.load(f, 'লঞ্চ Aa').catch(() => []))]); prog(45);
-  snd.setMute(S.mute); trail = new Trail(); if (!GHATS[S.at]) S.at = 'dhaka'; takeShip(); setQ(); const b = berthOf(S.at); const at = S.at; prog(60);
+  snd.setMute(S.mute); env.time = S.day ? S.hour : day.real(); trail = new Trail(); if (!GHATS[S.at]) S.at = 'dhaka'; takeShip(); setQ(); const b = berthOf(S.at); const at = S.at; prog(60);
   await place(b.x, b.z, b.h, S.at === 'dhaka' ? sail('dhaka', 'fatullah') : sail(S.at, 'dhaka')); void at; prog(80); step(.016); G.mode = 'menu'; await R.compileAsync(scene, cam); step(.016); draw(); prog(100); ui.menu(); last = performance.now(); requestAnimationFrame(frame);
   const l = $('#load'); l.style.opacity = '0'; setTimeout(() => l.remove(), 650);
   if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {});

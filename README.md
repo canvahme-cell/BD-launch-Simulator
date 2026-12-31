@@ -16,8 +16,20 @@ npm run build     # dist/ ফোল্ডার যেকোনো স্ট্�
 - হাতে করা সংশোধন (`tools/cover.py`): সদরঘাটে নোঙর করা লঞ্চ ও নদীর ওপরের সেতু ডেটায় "দালান" হিসেবে ছিল, সেগুলো পানি করা হয়েছে।
 - ঘাটের অবস্থান আনুমানিক এবং নিকটতম পাড়ে বসানো। নদীর গভীরতার ডেটা নেই, তাই ডুবোচর নেই।
 
+- ঘাটের আশপাশের দালান (`public/geo/ghats.json`): OpenStreetMap contributors, Google Open Buildings, Microsoft (Overture Maps হয়ে)। জায়গা ও আকার আসল; যেগুলোর তলার সংখ্যা ডেটায় নেই সেখানে উচ্চতা আন্দাজ।
+- টার্মিনালের চেহারা (`src/props.ts`, `terminal`) সংবাদ ও সরকারি পাতার বর্ণনা ধরে আঁকা, মাপা নকশা নয়। মনপুরায় দালানের ডেটা নেই।
+
 ডেটা আবার বানাতে একটি আলাদা কাজের ফোল্ডারে ক্রমানুসারে চালান: `tools/cover.py`, `tools/bridges.py 0 2`, `tools/bridges.py 1 2`, `tools/route.py`, `tools/pack.py . <repo>/public/geo`
+ঘাটের দালানের জন্য: `tools/ghats.py`, তারপর `tools/ghatpack.py`।
+
 (প্রয়োজন: `pip install rasterio numpy pillow scipy scikit-image pyarrow shapely`)
 
 ## লঞ্চ
 `src/data.ts`-এ নাম ও রুট। `src: 'news'` মানে সংবাদে ওই রুটে নাম পাওয়া গেছে, `'known'` মানে প্রচলিত নাম, আলাদা করে যাচাই হয়নি। রং, মাপ, গতি ও দাম গেমের জন্য ধরা।
+
+## খেলার ব্যবস্থা
+- ক্যামেরা ৯টি (বাইরে, মাস্টার কেবিন, যাত্রী ডেক, ছাদ, ড্রোন, এভাটার ইত্যাদি)। ভেতরের ভিউতে লঞ্চ অটো চলে। `src/main.ts`, `src/walk.ts`, `src/pip.ts`
+- যাত্রী ও কর্মী: `src/people.ts`। ধাক্কা: `src/collide.ts`। পর্দার নির্দেশনা: `src/nav.ts`
+- দিন-রাত: `src/clock.ts`। দিনের দৈর্ঘ্য সেটিংস থেকে বদলানো যায়, অথবা বাংলাদেশের আসল ঘড়ি।
+
+পরের ২০টি ফিচারের নকশা: `docs/features/index.html`
