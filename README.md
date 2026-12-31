@@ -34,7 +34,7 @@ npm run build     # dist/ ফোল্ডার যেকোনো স্ট্�
 - যাত্রী ও কর্মী: `src/people.ts`। ধাক্কা: `src/collide.ts`। পর্দার নির্দেশনা: `src/nav.ts`
 - দিন-রাত: `src/clock.ts`। দিনের দৈর্ঘ্য সেটিংস থেকে বদলানো যায়, অথবা বাংলাদেশের আসল ঘড়ি।
 
-পরের ২০টি ফিচারের নকশা: `docs/features/index.html`
+প্রথম ২০টি ফিচারের নকশা: `docs/features/index.html`, পরের ২০টি আর গ্রাফিক্সের ১০টি উন্নতি: `docs/features2/index.html`
 
 ## The twenty features
 
@@ -48,6 +48,19 @@ npm run build     # dist/ ফোল্ডার যেকোনো স্ট্�
 | Their screens, paint shop, owner's page, friends' room | `src/office.ts` |
 | Replay buffer | `src/replay.ts` |
 | Live room, weekly table, saving pictures | `src/net.ts` |
+
+## The second twenty, and the picture
+
+| Feature | Where |
+| --- | --- |
+| Trawler passengers, nets, speed zones and police, man overboard, decision cards, stories, dolphins, comfort, rope throwing | `src/voyage.ts` |
+| Cargo, daily tasks, loan and insurance, chartered fleet, ghat building | `src/company.ts` |
+| Music and spoken announcements | `src/music.ts` |
+| Slalom, patient, mail, ghost time trial, timetable, lesson | `src/main.ts` |
+| Bloom, sun shafts, drops on the lens, colour (quality tiers 2 and 3 only) | `src/post.ts` |
+| Fireflies | `src/fireflies.ts` |
+| Clouds, moon, dawn mist | `src/env.ts` |
+| Shallows, glints, rain rings, wet mud | `src/ground.ts` |
 
 Depth, tide height and current are estimates made for the game, not survey data. **Do not navigate by them.**
 

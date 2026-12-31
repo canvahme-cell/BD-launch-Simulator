@@ -10,14 +10,17 @@ let folkMat: THREE.MeshLambertMaterial; let gal: THREE.Material, cab: THREE.Mesh
 export const nightMats: THREE.MeshLambertMaterial[] = [];
 /** Weathering, plate seams and sky reflection, computed from object position so every model gets it without textures. */
 function dress(m: THREE.Material, gloss: string, body: string) {
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, { tN: U.tN, uHor: U.uHor, uZen: U.uZen, uAmb: U.uAmb, uSilt: U.uSilt });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { tN: U.tN, uHor: U.uHor, uZen: U.uZen, uAmb: U.uAmb, uSilt: U.uSilt, uSunC: U.uSunC, uSun: U.uSun, uWet: U.uWet, uT: U.uT, uCloud: U.uCloud });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP,vON;varying float vHK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;vON=normal;vHK=step(5.,uv.x);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tN;uniform vec3 uHor,uZen,uAmb,uSilt;varying vec3 vOP,vON;varying float vHK;').replace('#include <color_fragment>', '#include <color_fragment>\n' + body)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tN;uniform vec3 uHor,uZen,uAmb,uSilt,uSunC,uSun;uniform float uWet,uT,uCloud;varying vec3 vOP,vON;varying float vHK;').replace('#include <color_fragment>', '#include <color_fragment>\n' + body + SHADE)
       .replace('#include <opaque_fragment>', `{ vec3 Vw=normalize(vViewPosition);float nv=max(dot(normal,Vw),0.);vec3 Rw=inverseTransformDirection(reflect(-Vw,normal),viewMatrix);
-        vec3 sk=mix(uHor,uZen,smoothstep(.0,.55,Rw.y));sk=mix(uSilt*uAmb*.9,sk,smoothstep(-.12,.06,Rw.y));outgoingLight=mix(outgoingLight,sk,clamp((.05+.7*pow(1.-nv,4.))*(${gloss}),0.,.85)); }
+        vec3 sk=mix(uHor,uZen,smoothstep(.0,.55,Rw.y));sk=mix(uSilt*uAmb*.9,sk,smoothstep(-.12,.06,Rw.y));outgoingLight=mix(outgoingLight,sk,clamp((.05+.7*pow(1.-nv,4.))*(${gloss})+uWet*smoothstep(.6,.95,abs(Rw.y)*.4+.6)*step(.7,vON.y)*(.12+.6*pow(1.-nv,3.)),0.,.85));
+        { vec3 Wq=inverseTransformDirection(normal,viewMatrix);float sd=1.-abs(vON.y);float ca=pow(1.-abs(texture2D(tN,vec2(vOP.x*.11+uT*.03,(vOP.y+vOP.z*.3)*.16-uT*.045)).b+texture2D(tN,vec2(vOP.x*.083-uT*.035,(vOP.y+vOP.z*.3)*.13-uT*.03)).b-1.),7.);outgoingLight+=diffuseColor.rgb*uSunC*ca*.2*sd*smoothstep(7.5,.3,vOP.y)*smoothstep(.02,.2,uSun.y)*(1.-uCloud*.85); } } // ripples of light thrown up by the river
         vec3 Wn=inverseTransformDirection(normal,viewMatrix);outgoingLight+=diffuseColor.rgb*uAmb*max(0.,-Wn.y)*.55; // light bounced up from deck and water
         #include <opaque_fragment>`); };
 }
+/** Corners between decks and walls gather shade, so the galleries look deep. */
+const SHADE = `{ float dy=mod(vOP.y-${D0.toFixed(2)},${DH.toFixed(1)});float in1=step(${D0.toFixed(2)},vOP.y)*(1.-abs(vON.y));float ao=mix(1.,.5+.5*smoothstep(0.,.75,${DH.toFixed(1)}-dy),in1)*mix(1.,.72+.28*smoothstep(0.,.4,dy),in1);diffuseColor.rgb*=ao;diffuseColor.rgb*=1.-uWet*.22*step(.7,vON.y); }`;
 const GRIME = `{ float side=1.-abs(vON.y);float n1=texture2D(tN,vOP.xz*.045+vOP.y*.03).b,n2=texture2D(tN,vec2(vOP.x+vOP.z*.8,vOP.y+vOP.z*.3)*.27).b,st=texture2D(tN,vec2((vOP.x+vOP.z*.7)*.19,vOP.y*.012)).b;
   diffuseColor.rgb*=.8+.24*n1+.18*n2; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.5,.4),smoothstep(.56,.86,st)*side*.45);
   if(vHK>.5){ vec2 q=vec2(vOP.x/3.1,vOP.y/1.15);q.x+=.5*step(.5,fract(q.y*.5));vec2 g=abs(fract(q)-.5),w=fwidth(q)*1.2+.008;float fade=1.-smoothstep(.04,.2,max(w.x,w.y));float seam=max(smoothstep(.5-w.x,.5,g.x),smoothstep(.5-w.y,.5,g.y));
@@ -48,7 +51,7 @@ export function shipMaterials() {
   cab = new THREE.MeshLambertMaterial({ map: win(false), emissiveMap: win(true), emissive: '#fff', emissiveIntensity: 0, vertexColors: true, side: THREE.DoubleSide });
   solid = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 34, specular: '#2a2a2a' }); dress(solid, '.25+vHK*.55', GRIME);
   dress(cab, 'smoothstep(.3,.08,diffuseColor.r)*2.4+.08', `diffuseColor.rgb*=mix(.5,1.,smoothstep(1.02,.45,vMapUv.y));{ float n=texture2D(tN,vec2(vOP.x+vOP.z,vOP.y)*.21).b;diffuseColor.rgb*=.82+.32*n; }`); dress(gal, '.12', `diffuseColor.rgb*=.86+.24*texture2D(tN,vec2(vOP.x+vOP.z,vOP.y)*.17).b;`);
-  lampMat = new THREE.PointsMaterial({ map: glow(), size: 5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true, opacity: 0 });
+  lampMat = new THREE.PointsMaterial({ map: glow(), size: 3.4, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true, opacity: 0 });
   nightMats.push(cab);
 }
 let gtex: THREE.Texture; export const glow = () => gtex ||= canvas(64, 64, c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.18, 'rgba(255,240,210,.75)'); g.addColorStop(.5, 'rgba(255,210,150,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
@@ -164,7 +167,7 @@ export function buildShip(id: string, look?: Partial<Pick<Model, 'hull' | 'trim'
   for (const s of [1, -1]) { S.box(xf - nose, top + .75, s * (B / 2 + .2), .9, .6, .06, s > 0 ? '#1d7a3c' : '#b3202a'); S.cyl(wx + 4, top + .5, s * B * .16, .08, .3, .5, '#d9d4c4', 8, [.5, 0]); }
   const my = top + .1; for (const [ex, ey] of [[x0 + 1, top + 1.3], [L / 2 - 1.8, D0 + 3.6]]) for (const s of [0]) { const a = [wx - 1.5, my + 5.6, s], b = [ex, ey, s]; for (let i = 0; i < 12; i++) { const p = (t: number) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * 3.1416) * 1.1, 0]; const u = p(i / 12), v = p((i + 1) / 12); S.bar(u, v, .02, '#333'); const c = [[1, .3, .2], [.3, 1, .4], [.35, .55, 1], [1, .85, .3]][i % 4]; if (i) lamp(u[0], u[1] - .12, 0, c[0], c[1], c[2]); } } S.cyl(wx - 1.5, my, 0, .16, .1, 6.2, '#e8e6de', 6); S.bar([wx - 1.5, my + 4, -1.8], [wx - 1.5, my + 4, 1.8], .06, '#e8e6de');
   S.box(wx - .8, my + 2.6, 0, .35, .3, 2.6, '#f4f4f2'); S.cyl(xf - 1.6, my, 0, .16, .16, .6, '#444', 6); const HD = new Geo(); HD.box(0, 0, 0, .75, .7, .8, '#c9cdc6'); HD.cyl(-.5, -.15, 0, .16, .2, .3, '#888', 6); HD.quad([.39, -.3, -.34], [.39, .3, -.34], [.39, .3, .34], [.39, -.3, .34], '#fffbe6'); 
-  S.box(wx - 1.5 - 1, my + 5.6, 0, 1.9, 1.1, .05, '#0b6b46'); S.box(wx - 1.5 - 1.05, my + 5.6, 0, .62, .62, .07, '#d9242f'); // flag
+  const flagAt = [wx - 1.5, my + 5.5];
   lamp(wx - 1.5, my + 6.3, 0, 1, 1, 1); lamp(xf - nose, top + .8, B / 2 + .3, .3, 1, .4); lamp(xf - nose, top + .8, -B / 2 - .3, 1, .25, .2); lamp(-L / 2 + .2, top + .6, 0, 1, 1, .9);
   // ---- signs: white boards with coloured letters, four rows of one sheet
   const nm = name || m.bn, rt = GHATS[m.route], C2 = pale(m.accent) || m.accent === ink ? base : m.accent, firm = id.startsWith('sundarban') && !name ? 'সুন্দরবন নেভিগেশন' : 'এম.ভি. ' + nm;
@@ -182,6 +185,7 @@ export function buildShip(id: string, look?: Partial<Pick<Model, 'hull' | 'trim'
   }
   const sign = new THREE.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: '#77746a', emissiveIntensity: 0 }); nightMats.push(sign);
   const group = new THREE.Group(), add = (g: Geo, mat: THREE.Material, cast = false) => { const q = new THREE.Mesh(g.done(), mat); q.castShadow = cast; q.receiveShadow = cast; group.add(q); return q; };
+  { const f = new THREE.Mesh(flagG ||= new THREE.PlaneGeometry(2.6, 1.56, 14, 4).translate(-1.3, 0, 0), flagMat()); f.position.set(flagAt[0], flagAt[1], 0); group.add(f); }
   add(S, solid, true); const g1 = add(G, gal); add(K, cab, true); const t1 = add(T, sign);
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3)); pg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
   lampMat.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize=min(gl_PointSize,90.);\n#include <logdepthbuf_vertex>'); };
@@ -193,12 +197,17 @@ export function buildShip(id: string, look?: Partial<Pick<Model, 'hull' | 'trim'
   const plan: Plan = { levels, stair: { hi: x0 + 5.4, lo: x0 + 1.75, z: B * .2 }, spawn: [0, L * .09, 0] };
   return { plan, actors, crowd, cabin: new THREE.Vector3(wx - 3.3, wy + 1.85, B * .13), hall: new THREE.Vector3(L * .085, D0 + 1.75, .35), roof: new THREE.Vector3(x0 + 9, top + 2.3, B * .32), people, head, lanes, group, far: [g1, t1], L, B, H: top + 2, spots, lamp: new THREE.Vector3(xf - 1.6, my + .8, 0), bridge: new THREE.Vector3(wx + 4, wy + 2.02, 0), deckCam: new THREE.Vector3(f0 - 6, D0 + DH + 1.7, B / 2 - .5), mats: [sign] };
 }
-export function freeShip(s: Ship) { s.group.traverse(o => { if ((o as THREE.Mesh).geometry) (o as THREE.Mesh).geometry.dispose(); }); for (const m of s.mats) { (m as THREE.MeshLambertMaterial).map?.dispose(); m.dispose(); const i = nightMats.indexOf(m as any); if (i >= 0) nightMats.splice(i, 1); } s.group.removeFromParent(); }
+let flagG: THREE.BufferGeometry | null = null, flagM: THREE.MeshLambertMaterial | null = null;
+/** The national flag, streaming aft and rippling. */
+function flagMat() { if (flagM) return flagM; flagM = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: canvas(256, 154, c => { c.fillStyle = '#006a4e'; c.fillRect(0, 0, 256, 154); c.fillStyle = '#f42a41'; c.beginPath(); c.arc(141, 77, 51, 0, 7); c.fill(); }) }); flagM.onBeforeCompile = s => { s.uniforms.uT = U.uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;varying float vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat fl=-position.x;float wv=sin(fl*3.1-uT*7.+position.y*.8);transformed.z+=wv*.17*min(1.,fl*.9);transformed.y-=fl*fl*.04;vF=cos(fl*3.1-uT*7.+position.y*.8)*min(1.,fl);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vF;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.86+.26*vF;'); }; return flagM; }
+export function freeShip(s: Ship) { s.group.traverse(o => { if ((o as THREE.Mesh).geometry && (o as THREE.Mesh).geometry !== flagG) (o as THREE.Mesh).geometry.dispose(); }); for (const m of s.mats) { (m as THREE.MeshLambertMaterial).map?.dispose(); m.dispose(); const i = nightMats.indexOf(m as any); if (i >= 0) nightMats.splice(i, 1); } s.group.removeFromParent(); }
 // ---- small craft (instanced)
 function hull(g: Geo, L: number, B: number, h: number, rise: number, col: string, inn: string, sq = 0) {
   const n = 12, f = (i: number, y: number): number[] => { const t = i / n * 2 - 1, k = Math.max(0, Math.abs(t) - sq) / (1 - sq); return [t * L / 2 * (y ? 1 : .86), y ? h + rise * k ** 2.4 : -.4, B / 2 * Math.sqrt(Math.max(0, 1 - k ** 2.6)) * (y ? 1 : .62)]; };
   for (let i = 0; i < n; i++) { const a = f(i, 0), b = f(i + 1, 0), c = f(i + 1, 1), d = f(i, 1), q = (v: number[]) => [v[0], v[1], -v[2]]; g.quad(a, b, c, d, col); g.quad(q(b), q(a), q(d), q(c), col); const e = (v: number[], s: number) => [v[0], v[1] - .28, v[2] * s * .9]; g.quad(e(d, 1), e(c, 1), e(c, -1), e(d, -1), inn); }
 }
+/** A rounder passer-by for crowds seen from the river: legs, shoulders, arms, hair. */
+const walker = (g: Geo) => { const C = '#ffffff', L = '#4a4a55', K = '#7a5238'; for (const s of [1, -1]) { g.cyl(s * .03, 0, s * .09, .075, .1, .82, L, 4); g.bar([0, 1.3, s * .2], [.06 + s * .05, .76, s * .27], .055, C); } g.cyl(0, .78, 0, .17, .2, .34, C, 6); g.cyl(0, 1.12, 0, .2, .17, .22, C, 6); g.cyl(.01, 1.34, 0, .05, .09, .13, K, 6); g.cyl(.01, 1.47, 0, .1, .085, .09, K, 6); g.cyl(-.015, 1.54, 0, .115, .05, .12, '#17120f', 6); };
 const man = (g: Geo, x: number, y: number, z: number, col: string, sit = false) => { const h = sit ? .55 : .95; g.cyl(x, y, z, .2, .17, sit ? .2 : .6, '#3b3a44', 5); g.cyl(x, y + (sit ? .15 : .55), z, .24, .17, h * .66, col, 6); g.cyl(x, y + (sit ? .8 : 1.22), z, .13, .1, .26, '#5a3a26', 6); };
 export function boats(): Record<string, THREE.BufferGeometry> {
   const n = new Geo(); hull(n, 9, 1.9, .55, 1.5, '#3a2415', '#8a6238');
@@ -219,7 +228,7 @@ export function boats(): Record<string, THREE.BufferGeometry> {
   const w = new Geo(), R = rng(11); for (let i = 0; i < 46; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * 3.4, x = Math.cos(a) * r * 1.5, z = Math.sin(a) * r, l = .3 + R() * .35, t2 = R() * 6.28, c = Math.cos(t2) * l, q = Math.sin(t2) * l, up = .15 + R() * .4, col = ['#4f8a2c', '#3f7524', '#6aa03a'][i % 3]; w.quad([x - c, .06, z - q], [x + q, .1, z - c], [x + c, up, z + q], [x - q, .1, z + c], col); w.quad([x - q, .1, z + c], [x + c, up, z + q], [x + q, .1, z - c], [x - c, .06, z - q], col); if (i % 5 === 0) w.cyl(x, .1, z, .05, .14, .5, '#a48ad0', 5); }
   return { nouka: n.done(), trawler: t.done(), bulk: b.done(), pal: p.done(), jele: j.done(), speed: s.done(), tanker: k.done(), kochu: w.done() };
 }
-export function person() { const g = new Geo(); man(g, 0, 0, 0, '#ffffff'); return g.done(); }
+export function person() { const g = new Geo(); walker(g); return g.done(true); }
 export const solidMat = () => solid;
 /** Spreading V of foam for vessels under way. */
 export function wakeGeo() {

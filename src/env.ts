@@ -10,10 +10,10 @@ export const U = {
   uNight: { value: 0 }, uCloud: { value: .3 }, uChop: { value: .3 }, uAmp: { value: .2 }, uWet: { value: 0 }, uFlash: { value: 0 },
   uTrail: { value: 1 }, uTide: { value: 0 }, uJolt: { value: 0 }, uSilt: { value: C('#6b6a48') }, uDeep: { value: C('#2f3d32') },
   uShip: { value: new THREE.Vector4() }, uShipD: { value: new THREE.Vector3(40, 6, 14) }, uShipC: { value: C('#1d6fae') },
-  uLamp: { value: new THREE.Vector4() }, uLampD: { value: new THREE.Vector3(1, 0, 0) }, tN: { value: null as THREE.Texture | null },
+  uLamp: { value: new THREE.Vector4() }, uLampD: { value: new THREE.Vector3(1, 0, 0) }, tN: { value: null as THREE.Texture | null }, tC: { value: null as THREE.Texture | null }, uMist: { value: 0 },
 };
 export const COMMON = /* glsl */`
-uniform sampler2D tMap,tN; uniform vec4 uMap; uniform vec2 uOff; uniform float uT,uFog,uNight,uCloud,uChop,uAmp,uWet,uFlash;
+uniform sampler2D tMap,tN; uniform float uMist; uniform vec4 uMap; uniform vec2 uOff; uniform float uT,uFog,uNight,uCloud,uChop,uAmp,uWet,uFlash;
 uniform vec3 uSun,uSunC,uAmb,uZen,uHor,uGlow,uSilt,uDeep;
 uniform float uTide;
 vec4 mapAt(vec2 w){vec4 m=texture2D(tMap,w*uMap.zw);m.r+=uTide;return m;}
@@ -25,6 +25,7 @@ vec3 skyBase(vec3 d){
 }
 vec3 fogged(vec3 c,vec3 d,float dist){
   float f=1.-exp(-pow(dist*uFog,1.35));
+  if(uMist>.01){float y=max(cameraPosition.y+d.y*dist,0.);float w=.65+.35*sin((cameraPosition.x+d.x*dist+uOff.x)*.011+uT*.05)*sin((cameraPosition.z+d.z*dist+uOff.y)*.017-uT*.04);f=max(f,uMist*w*exp(-y*.14)*(1.-exp(-dist*.007)));}
   return mix(c,skyBase(normalize(vec3(d.x,.03,d.z))),f);
 }
 float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -51,6 +52,14 @@ export function waveTexture() {
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
   U.tN.value = t;
+}
+/** Tiling cloud density: billowy cells broken up by finer ones. */
+export function cloudTexture() {
+  const n = 256, d = new Uint8Array(n * n * 4), rnd = (x: number, y: number, k: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); }, F = (v: number) => v * v * (3 - 2 * v);
+  const vn = (x: number, y: number, p: number) => { const i = Math.floor(x), j = Math.floor(y), a = F(x - i), b = F(y - j), g = (q: number, w: number) => rnd((q + p) % p, (w + p) % p, p); return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b; };
+  const cell = (x: number, y: number, p: number) => { const i = Math.floor(x), j = Math.floor(y); let m = 9; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const a = (i + u + p) % p, b = (j + v + p) % p, dx = i + u + rnd(a, b, 5) - x, dy = j + v + rnd(a, b, 9) - y; m = Math.min(m, dx * dx + dy * dy); } return 1 - Math.min(1, Math.sqrt(m)); };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, big = vn(u * 5, v * 5, 5) * .6 + vn(u * 10, v * 10, 10) * .4, puff = cell(u * 9, v * 9, 9) * .5 + cell(u * 19, v * 19, 19) * .3 + cell(u * 40, v * 40, 40) * .2, o = (y * n + x) * 4; d[o] = Math.min(255, (big * .62 + puff * .42) * 255); d[o + 1] = (vn(u * 32, v * 32, 32) * .5 + vn(u * 64, v * 64, 64) * .3 + cell(u * 50, v * 50, 50) * .2) * 255; d[o + 2] = big * 255; d[o + 3] = 255; }
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; U.tC.value = t;
 }
 // Colour keys by sun altitude (sine)
 type K = { a: number; zen: string; hor: string; glow: string; sun: string; si: number; amb: string; ai: number };
@@ -82,18 +91,19 @@ export class Env {
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({
       uniforms: U as any, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
       vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
-      fragmentShader: COMMON + /* glsl */`varying vec3 vD;
+      fragmentShader: COMMON + /* glsl */`varying vec3 vD;uniform sampler2D tC;
+      float dens(vec2 q){return texture2D(tC,q*.052).r+(texture2D(tC,q*.23+uT*.0006).g-.5)*.2;}
       void main(){ vec3 d=normalize(vD); vec3 c=skyBase(d); float m=max(dot(d,uSun),0.);
         float vis=1.-smoothstep(.0,.0006,uFog-.0006);
         if(uNight>.05&&d.y>0.){vec2 q=d.xz/(d.y+.25)*90.;vec2 i=floor(q);float s=h21(i);vec2 o=fract(q)-.5-(vec2(h21(i+7.),h21(i+3.))-.5)*.7;
           c+=step(.965,s)*smoothstep(.16,.0,length(o))*uNight*(.4+.6*fract(s*91.))*smoothstep(.0,.25,d.y)*(1.-uCloud)*1.3*vis;}
-        c+=uSunC*(uNight>.6?smoothstep(.99965,.9998,m)*2.2:smoothstep(.9994,.99975,m)*5.)*vis*(1.-uCloud*.8);
-        if(d.y>.005){ vec2 q=d.xz/(d.y+.09); float n=texture2D(tN,q*.035+uT*.0004).b*.62+texture2D(tN,q*.11-uT*.0007).b*.28+texture2D(tN,q*.31).b*.12;
-          float n2=texture2D(tN,q*.035+uT*.0004+uSun.xz*.012).b;
-          float k=smoothstep(.72-uCloud*.5,.9-uCloud*.5,n)*smoothstep(.005,.14,d.y);
-          vec3 lit=mix(uHor*.95+uSunC*.12*(1.-uCloud),uHor*.55+uZen*.12,clamp((n2-.4)*1.3+uCloud*.45,0.,1.));
-          lit+=uGlow*pow(m,3.)*.4*(1.-uCloud*.7); lit+=uFlash*vec3(.7,.75,.9);
-          c=mix(c,lit,k*(.88)); }
+        if(uNight>.6){vec3 u=normalize(cross(uSun,vec3(0.,1.,0.))),w=cross(u,uSun);vec2 q=vec2(dot(d,u),dot(d,w))*42.;float r=length(q);float disc=smoothstep(1.,.95,r)*step(0.,dot(d,uSun));float mar=texture2D(tC,q*.11+.3).b;c=mix(c,uSunC*(2.1-1.5*smoothstep(.42,.66,mar))*(1.-.25*r*r),disc*vis*(1.-uCloud*.8));c+=uSunC*(pow(m,900.)*.5+pow(m,60.)*.12)*vis*(1.-uCloud*.8);}
+        else c+=uSunC*smoothstep(.9994,.99975,m)*5.*vis*(1.-uCloud*.8);
+        if(d.y>.004){ vec2 q=d.xz/(d.y+.11)+vec2(uT*.0035,uT*.0012); float lo=.7-uCloud*.36,n=dens(q);float k=smoothstep(lo,lo+.17,n)*smoothstep(.004,.1,d.y);
+          if(k>.002){ vec2 sd=uSun.xz/(uSun.y+.35)*.42;float o=max(0.,dens(q+sd)-lo)*1.3+max(0.,dens(q+sd*2.3)-lo)*.9+max(0.,n-lo)*.55; // light lost on its way through the cloud
+            float T=exp(-o*(3.2+uCloud*2.5)); vec3 dark=mix(uZen*.55+uHor*.42,uHor*.62,uCloud); vec3 lit=dark+uSunC*T*(.3+.1*(1.-uCloud))*(1.-uCloud*.55)*(1.-uNight*.4);
+            lit+=(uGlow*.8+uSunC*.14)*pow(m,6.)*(1.-smoothstep(0.,.5,k-.2))*(1.-uCloud*.6); lit+=uFlash*vec3(.8,.85,1.)*(.4+T); c=mix(c,lit,k*mix(.93,.98,uCloud)*smoothstep(0.,.16,d.y+.05)); }
+          float ci=smoothstep(.45,.95,texture2D(tC,q*vec2(.02,.075)+.37).b*.7+texture2D(tC,q*vec2(.06,.2)).g*.4)*(1.-uCloud)*(1.-k)*.32*smoothstep(.02,.25,d.y);c=mix(c,uHor+uSunC*.1,ci); }
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -133,6 +143,7 @@ export class Env {
     if (this.wx === 'storm') { this.next -= dt; if (this.next < 0) { this.next = 4 + Math.random() * 11; this.flash = 1; this.boom.push(.4 + Math.random() * 2.2); } }
     this.boom = this.boom.filter(b => { if ((b - dt) <= 0) { this.onThunder(b); return false; } return true; }).map(b => b - dt);
     this.flash = Math.max(0, this.flash - dt * 3.2); U.uFlash.value = this.flash > .5 ? this.flash : this.flash * (Math.sin(this.flash * 40) > 0 ? 1 : .3);
+    U.uMist.value = THREE.MathUtils.clamp(1 - Math.abs(this.time - 6.1) / 1.5, 0, 1) * .95 * (1 - c.wind) * (this.wx === 'fog' ? 0 : 1); if (this.flash > .02) { this.hemi.intensity += this.flash * 2.4; this.hemi.color.lerp(q.set('#dfe8ff'), this.flash * .6); U.uAmb.value.addScalar(this.flash * .7); }
     U.uFog.value = 1 / c.vis * (1 + this.night * .15); this.fog.density = .82 / c.vis; this.fog.color.copy(U.uHor.value).addScalar(this.flash * .3);
     U.uNight.value = this.night; U.uCloud.value = c.cloud; U.uChop.value = c.chop; U.uWet.value = c.rain;
     // rough water only builds where the river is wide
