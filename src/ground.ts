@@ -100,8 +100,8 @@ export function makeLand() {
   for (let l = 0; l < 6; l++) {
     const mat = new THREE.ShaderMaterial({
       uniforms: { ...U, uSc: { value: 11 * 2 ** l }, uFlat: { value: l > 1 ? 1 : 0 }, uDrop: { value: l * .06 } } as any,
-      vertexShader: `uniform sampler2D tMap;uniform vec4 uMap;uniform vec2 uOff;uniform float uSc,uFlat,uDrop;varying vec3 vW;varying vec2 vP;
-      void main(){vec4 w=modelMatrix*vec4(position*uSc,1.);vP=w.xz+uOff;float f=texture2D(tMap,vP*uMap.zw).r;
+      vertexShader: `uniform sampler2D tMap;uniform vec4 uMap;uniform vec2 uOff;uniform float uSc,uFlat,uDrop,uTide;varying vec3 vW;varying vec2 vP;
+      void main(){vec4 w=modelMatrix*vec4(position*uSc,1.);vP=w.xz+uOff;float f=texture2D(tMap,vP*uMap.zw).r+uTide;
         float h=f<.5?min(2.4,(.5-f)*9.):max(-5.,(.5-f)*10.);w.y=mix(h,1.6,uFlat)-uDrop;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
       fragmentShader: COMMON + /* glsl */`varying vec3 vW;varying vec2 vP;uniform float uFlat;uniform vec4 uLamp;uniform vec3 uLampD;
       void main(){vec4 m=mapAt(vP);float n=vn(vP*.09),n2=vn(vP*.9);float f=m.r+(n-.5)*.14*uFlat;

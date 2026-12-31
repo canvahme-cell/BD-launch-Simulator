@@ -8,14 +8,15 @@ export const U = {
   uT: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: C('#fff') }, uAmb: { value: C('#888') },
   uZen: { value: C('#48f') }, uHor: { value: C('#def') }, uGlow: { value: C('#fa6') }, uFog: { value: .00012 },
   uNight: { value: 0 }, uCloud: { value: .3 }, uChop: { value: .3 }, uAmp: { value: .2 }, uWet: { value: 0 }, uFlash: { value: 0 },
-  uTrail: { value: 1 }, uJolt: { value: 0 }, uSilt: { value: C('#6b6a48') }, uDeep: { value: C('#2f3d32') },
+  uTrail: { value: 1 }, uTide: { value: 0 }, uJolt: { value: 0 }, uSilt: { value: C('#6b6a48') }, uDeep: { value: C('#2f3d32') },
   uShip: { value: new THREE.Vector4() }, uShipD: { value: new THREE.Vector3(40, 6, 14) }, uShipC: { value: C('#1d6fae') },
   uLamp: { value: new THREE.Vector4() }, uLampD: { value: new THREE.Vector3(1, 0, 0) }, tN: { value: null as THREE.Texture | null },
 };
 export const COMMON = /* glsl */`
 uniform sampler2D tMap,tN; uniform vec4 uMap; uniform vec2 uOff; uniform float uT,uFog,uNight,uCloud,uChop,uAmp,uWet,uFlash;
 uniform vec3 uSun,uSunC,uAmb,uZen,uHor,uGlow,uSilt,uDeep;
-vec4 mapAt(vec2 w){return texture2D(tMap,w*uMap.zw);}
+uniform float uTide;
+vec4 mapAt(vec2 w){vec4 m=texture2D(tMap,w*uMap.zw);m.r+=uTide;return m;}
 vec3 skyBase(vec3 d){
   float h=max(d.y,0.),t=pow(1.-h,5.),m=max(dot(d,uSun),0.);
   vec3 c=mix(uZen,uHor,t*.85+.15*pow(1.-h,1.6));
@@ -141,7 +142,7 @@ export class Env {
     const city = THREE.MathUtils.clamp(1 - (wz - 16000) / 14000, 0, 1), sea = THREE.MathUtils.clamp((wz - 165000) / 30000, 0, 1);
     U.uSilt.value.set('#8a7a52').lerp(q.set('#4b4f3c'), city).lerp(q.set('#4f8279'), sea); U.uDeep.value.set('#4e4a33').lerp(q.set('#23281f'), city).lerp(q.set('#1d5257'), sea);
     U.uT.value = (U.uT.value + dt) % 3600;
-    U.uOff.value.set(O.x - geo.win.x, O.z - geo.win.z); U.uMap.value.set(0, 0, 1 / (geo.N * geo.W.dx), 1 / (geo.N * geo.W.dy));
+    U.uTide.value = geo.tide; U.uOff.value.set(O.x - geo.win.x, O.z - geo.win.z); U.uMap.value.set(0, 0, 1 / (geo.N * geo.W.dx), 1 / (geo.N * geo.W.dy));
     this.sky.position.copy(cam);
     this.rain.visible = c.rain > .03; const ru = (this.rain.material as THREE.ShaderMaterial).uniforms; ru.uR.value = c.rain; ru.uW.value = c.wind; ru.uT.value = U.uT.value; 
   }

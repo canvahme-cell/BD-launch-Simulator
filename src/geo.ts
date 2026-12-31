@@ -87,12 +87,17 @@ export function prefetch(x: number, z: number) {
 }
 const D = () => tex.image.data as unknown as Uint8Array;
 /** Water fraction 0 (land) .. 1 (water), same bilinear filter as the shaders. */
-export function water(x: number, z: number): number {
+export function water0(x: number, z: number): number {
   const u = (x - win.x) / W.dx - .5, v = (z - win.z) / W.dy - .5, i = Math.floor(u), j = Math.floor(v);
   if (i < 0 || j < 0 || i > N - 2 || j > N - 2) return 1;
   const d = D(), o = (j * N + i) * 4, a = u - i, b = v - j;
   return ((d[o] * (1 - a) + d[o + 4] * a) * (1 - b) + (d[o + N * 4] * (1 - a) + d[o + N * 4 + 4] * a) * b) / 255;
 }
+/** The tide moves the shoreline: added to the water fraction here and in the shaders. */
+export let tide = 0; export const setTide = (v: number) => { tide = v; };
+export const water = (x: number, z: number) => water0(x, z) + tide;
+/** Estimated depth in metres. No survey is freely available: this grows with the distance from every bank, with bars laid over it. */
+export function depth(x: number, z: number) { const w = water(x, z); if (w < .5) return 0; let o = 0; for (let i = 0; i < 6; i++) { const a = i * 1.0472; o += Math.min(1, water0(x + Math.cos(a) * 45, z + Math.sin(a) * 45)) + Math.min(1, water0(x + Math.cos(a) * 130, z + Math.sin(a) * 130)); } o /= 12; const n = Math.sin(x * .011 + z * .004) * Math.sin(z * .009 - x * .005); return Math.max(.4, Math.min(1, (w - .5) * 4) * (1.3 + 8.5 * o ** 2.4 + n * 1.5 * o)); }
 export const height = (f: number) => f < .5 ? Math.min(2.4, (.5 - f) * 9) : Math.max(-5, (.5 - f) * 10);
 /** Distance to the bank in a direction, up to max. */
 export function ray(x: number, z: number, a: number, max: number, step = 20) {

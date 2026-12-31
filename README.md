@@ -33,3 +33,28 @@ npm run build     # dist/ ফোল্ডার যেকোনো স্ট্�
 - দিন-রাত: `src/clock.ts`। দিনের দৈর্ঘ্য সেটিংস থেকে বদলানো যায়, অথবা বাংলাদেশের আসল ঘড়ি।
 
 পরের ২০টি ফিচারের নকশা: `docs/features/index.html`
+
+## The twenty features
+
+| Feature | Where |
+| --- | --- |
+| Tide, current, forecast and warning signals | `src/tide.ts` |
+| Channel buoys | `src/aids.ts` |
+| Echo sounder, walkie-talkie, replay view, photo mode, tilt steering, online play | `src/main.ts` |
+| Engine room | `src/engine.ts` |
+| Crew, licences, fares, canteen, logbook, medals, passenger remarks, Eid season | `src/career.ts` |
+| Their screens, paint shop, owner's page, friends' room | `src/office.ts` |
+| Replay buffer | `src/replay.ts` |
+| Live room, weekly table, saving pictures | `src/net.ts` |
+
+Depth, tide height and current are estimates made for the game, not survey data. **Do not navigate by them.**
+
+**Owner's page.** `public/owners.json` is empty on purpose: no departure times or booking numbers have been confirmed. Add what an owner supplies, keyed by the ids in `src/data.ts`:
+
+```json
+{ "eagle4": { "depart": "…", "phone": "…", "web": "https://…", "note": "…" } }
+```
+
+**Playing online.** On claude.ai the page uses that site's shared store and live room. Hosted elsewhere, two tabs of one browser can play together, but distant players and the weekly table need a server of your own behind `src/net.ts`.
+
+**Photographs looked at for the ghats** (none are included): Barishal terminal by "Lonely Explorer" (CC BY-SA 4.0) and Patuakhali launch ghat by Shahriar Islam Alvi (public domain), both on Wikimedia Commons.

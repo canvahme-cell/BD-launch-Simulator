@@ -1,6 +1,6 @@
 import type { Path } from './geo';
 import type * as geo from './geo';
-interface In { T: (b: string, e: string) => string; num: (n: number, d?: number) => string; path: Path; s: number; x: number; z: number; a: number; kn: number; tele: number; cast: number; left: number; kind: string; dockable: boolean; auto: boolean; clL: number; clR: number; bridges: geo.Bridge[]; boats: { x: number; z: number; kind: string; B: number; L: number }[]; ship: number; target?: { x: number; z: number } }
+interface In { T: (b: string, e: string) => string; num: (n: number, d?: number) => string; path: Path; s: number; x: number; z: number; a: number; kn: number; tele: number; cast: number; left: number; kind: string; dockable: boolean; auto: boolean; clL: number; clR: number; bridges: geo.Bridge[]; boats: { x: number; z: number; kind: string; B: number; L: number }[]; ship: number; target?: { x: number; z: number }; out?: number }
 export interface Out { icon: 'fwd' | 'left' | 'right' | 'slow' | 'stop' | 'bridge' | 'boat' | 'ghat' | 'back'; level: 'ok' | 'warn' | 'bad'; text: string; sub: string }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Pilot's advice for this moment: the most urgent thing first. */
@@ -23,6 +23,7 @@ export function guide(g: In): Out {
   const b = bend(); if (b && b.d < 420 && sp > 7.5 && Math.abs(b.r) > .55 && !g.auto) return o('slow', 'warn', T('বাঁকের আগে স্লো করুন', 'Slow down for the bend'), `${m(b.d)} ${T('পরে', 'ahead')}, ${b.r > 0 ? T('ডানে', 'right') : T('বামে', 'left')}`);
   if (Math.abs(e) > .3) return o(e > 0 ? 'right' : 'left', Math.abs(e) > .9 ? 'warn' : 'ok', e > 0 ? T('ডানে ঘুরুন', 'Turn right') : T('বামে ঘুরুন', 'Turn left'), next());
   for (const q of g.bridges) { const dx = q.x - g.x, dz = q.z - g.z, f = dx * c + dz * s; if (f > 0 && f < 900 && Math.hypot(dx, dz) < 950) return o('bridge', 'ok', T('সামনে সেতু, মাঝের ফাঁকে ঢুকুন', 'Bridge ahead, take the middle span'), m(f)); }
+  if (g.out) return o(g.out > 0 ? 'left' : 'right', 'warn', T('বয়ার বাইরে চলে গেছেন', 'Outside the buoys'), g.out > 0 ? T('বামে এসে নৌপথে ফিরুন', 'Come left, back to the channel') : T('ডানে এসে নৌপথে ফিরুন', 'Come right, back to the channel'));
   if (Math.abs(off) > 75) return o(off > 0 ? 'left' : 'right', 'ok', off > 0 ? T('একটু বামে চাপুন', 'Ease to the left') : T('একটু ডানে চাপুন', 'Ease to the right'), `${T('নৌপথ', 'Channel')} ${m(Math.abs(off))}`);
   if (b && b.d < 700) return o(b.r > 0 ? 'right' : 'left', 'ok', b.r > 0 ? T('সামনে ডানে বাঁক', 'Bend to the right ahead') : T('সামনে বামে বাঁক', 'Bend to the left ahead'), `${m(b.d)} ${T('পরে', 'ahead')}`);
   if (g.kind !== 'race' && g.left < 1500) return o('ghat', 'ok', T('ঘাট কাছে, সোজা এগোন', 'Ghat near, straight ahead'), m(g.left));
