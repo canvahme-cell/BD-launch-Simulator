@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 export interface Bridge { x: number; z: number; a: number; l: number; r: number; rail: boolean; name: string | null }
 interface World { dx: number; dy: number; T: number; w: number; h: number; tiles: string[]; ghats: Record<string, number[]>; routes: Record<string, number[]>; bridges: Bridge[] }
+export let real: Record<string, number[]> = {};
 export let W: World;
 export const N = 768; // window texture: 3x3 tiles
 type Tile = { a: Uint8Array; b: Uint8Array };
@@ -16,7 +17,7 @@ tex.magFilter = tex.minFilter = THREE.LinearFilter;
 export const win = { x: 0, z: 0, tx: -99, tz: -99 }; // world position of the window's corner
 
 export async function init() {
-  W = await (await fetch('./geo/world.json')).json();
+  W = await (await fetch('./geo/world.json')).json(); fetch('./geo/ghats.json').then(r => r.json()).then(r => { real = r; }).catch(() => { /* fall back to the random town */ });
   have = new Set(W.tiles);
 }
 const cv = document.createElement('canvas'); cv.width = cv.height = 256;

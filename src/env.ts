@@ -8,7 +8,7 @@ export const U = {
   uT: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: C('#fff') }, uAmb: { value: C('#888') },
   uZen: { value: C('#48f') }, uHor: { value: C('#def') }, uGlow: { value: C('#fa6') }, uFog: { value: .00012 },
   uNight: { value: 0 }, uCloud: { value: .3 }, uChop: { value: .3 }, uAmp: { value: .2 }, uWet: { value: 0 }, uFlash: { value: 0 },
-  uSilt: { value: C('#6b6a48') }, uDeep: { value: C('#2f3d32') },
+  uTrail: { value: 1 }, uJolt: { value: 0 }, uSilt: { value: C('#6b6a48') }, uDeep: { value: C('#2f3d32') },
   uShip: { value: new THREE.Vector4() }, uShipD: { value: new THREE.Vector3(40, 6, 14) }, uShipC: { value: C('#1d6fae') },
   uLamp: { value: new THREE.Vector4() }, uLampD: { value: new THREE.Vector3(1, 0, 0) }, tN: { value: null as THREE.Texture | null },
 };

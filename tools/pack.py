@@ -33,14 +33,14 @@ clr=edt(f>.5,sampling=(DY,DX))-edt(f<=.5,sampling=(DY,DX));cg=gaussian_filter(cl
 def centre(s):
     # push the channel off the inside of bends, towards deeper water, keeping it smooth
     ker=np.array([.04,.12,.68,.12,.04])
-    for _ in range(90):
+    for _ in range(300):
         yx=np.stack([s[:,1]/DY-.5,s[:,0]/DX-.5]);d=map_coordinates(clr,yx,order=1);g=np.stack([map_coordinates(GX,yx,order=1),map_coordinates(GY,yx,order=1)],1)
         n=np.linalg.norm(g,axis=1,keepdims=True)+1e-6;s=s+g/n*np.clip((135-d)*.2,0,14)[:,None]
         p=np.pad(s,((2,2),(0,0)),'edge');s=np.stack([np.convolve(p[:,i],ker,'valid') for i in (0,1)],1)
     return s
 for k,xy in R['routes'].items():
-    L=LineString(xy);n=max(8,int(L.length/120));p=np.array([L.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)])
-    pad=np.pad(p,((6,6),(0,0)),'edge');ker=np.exp(-.5*(np.arange(-6,7)/2.5)**2);ker/=ker.sum()
+    L=LineString(xy);n=max(8,int(L.length/60));p=np.array([L.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)])
+    pad=np.pad(p,((12,12),(0,0)),'edge');ker=np.exp(-.5*(np.arange(-12,13)/5)**2);ker/=ker.sum()
     s=np.stack([np.convolve(pad[:,i],ker,'valid') for i in (0,1)],1)
     bad=[f[int(y/DY),int(x/DX)]<.6 for x,y in s];s[bad]=p[bad]
     s=centre(s);a,b=gh['dhaka'],gh[k]

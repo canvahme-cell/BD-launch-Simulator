@@ -23,4 +23,10 @@ export function horn(vol = 1, pitch = 1, len = 1.5) {
 function burst(type: BiquadFilterType, f0: number, f1: number, vol: number, len: number) { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f).connect(g).connect(master); s.start(t, Math.random() * 2); s.stop(t + len); }
 export const thunder = (d: number) => burst('lowpass', 420, 50, .9 / (1 + d * .5), 3.4);
 export const bump = (v: number) => burst('lowpass', 260, 60, Math.min(1, .3 + v * .12), .6);
+/** Steel on steel, on wood or on concrete: a low thud, a crunch of noise and ringing plates. what: 0 wooden boat, 1 ship, 2 pontoon, 3 pier. */
+export function crunch(v: number, what: number) {
+  if (!ac) return; const t = ac.currentTime, p = Math.min(1, .12 + v * .11); burst('lowpass', what === 0 ? 700 : 340, 45, p, .5 + p * .8); burst('bandpass', what === 0 ? 1500 : 850, 260, p * .5, .25 + p * .5);
+  if (what) for (const [h, k] of [[93, 1], [211, .55], [347, .4], [563, .3], [911, .16]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = h * (.94 + Math.random() * .12); g.gain.setValueAtTime(.16 * k * p, t); g.gain.exponentialRampToValueAtTime(.0006, t + .5 + 1.6 * p * k); o.connect(g).connect(master); o.start(t); o.stop(t + 2.4); }
+}
+export const scrape = (v: number) => burst('bandpass', 480 + Math.random() * 500, 300, .06 + v * .13, .5);
 export function ding(up = true) { if (!ac) return; const t = ac.currentTime; (up ? [660, 880, 1175] : [520, 440]).forEach((h, i) => { const o = ac!.createOscillator(), g = ac!.createGain(); o.frequency.value = h; g.gain.setValueAtTime(.0001, t + i * .1); g.gain.linearRampToValueAtTime(.13, t + i * .1 + .02); g.gain.exponentialRampToValueAtTime(.001, t + i * .1 + .45); o.connect(g).connect(master); o.start(t + i * .1); o.stop(t + i * .1 + .5); }); }

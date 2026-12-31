@@ -24,7 +24,16 @@ function plants() {
   g = new Geo(); g.cyl(0, -.5, 0, .24, .15, 9.4, '#8a7658', 5, [.8, .3]); for (let i = 0; i < 11; i++) { const q = new Geo(); frond(q, 8.9, i * .571 + r() * .3, 3.6 + r() * .7, 1.5 + (i % 3) * .7, 3.3, .55, i % 2 ? '#5c8a2c' : '#4b7726'); for (let k = 0; k < q.p.length; k += 3) { q.p[k] += .8; q.p[k + 2] += .3; } g.p.push(...q.p); g.n.push(...q.n); g.u.push(...q.u); g.c.push(...q.c); } out.push(g);
   g = new Geo(); for (const [x, z, h] of [[0, 0, 2.6], [1.3, .7, 2], [-1, 1, 1.7]]) { const a0 = r() * 6; g.cyl(x, -.3, z, .16, .11, h, '#8d9a4e', 5); for (let i = 0; i < 7; i++) { const q = new Geo(); frond(q, h - .4, a0 + i * .9, 2.4, 2.2, 2.6, .42, i % 2 ? '#7da63a' : '#6a9630'); for (let k = 0; k < q.p.length; k += 3) { q.p[k] += x; q.p[k + 2] += z; } g.p.push(...q.p); g.n.push(...q.n); g.u.push(...q.u); g.c.push(...q.c); } } out.push(g);
   g = new Geo(); for (let i = 0; i < 16; i++) { const a = i * .39 * 3, l = 1.2 + r() * 1.9, h = 7 + r() * 3, x = Math.cos(a) * .5, z = Math.sin(a) * .5; g.bar([x, 0, z], [x + Math.cos(a) * l * .5, h * .7, z + Math.sin(a) * l * .5], .06, '#8fa04c'); const tx = x + Math.cos(a) * l * .8, tz = z + Math.sin(a) * l * .8; g.tri([tx - .9, h * .55, tz], [tx + .9, h * .6, tz + .4], [tx + Math.cos(a) * 1.2, h + .4, tz + Math.sin(a) * 1.2], '#6f9a35'); g.tri([tx, h * .5, tz - .9], [tx + .3, h * .62, tz + .9], [tx + Math.cos(a), h + .1, tz + Math.sin(a)], '#5d8a2d'); } out.push(g);
+  g = new Geo(); for (let i = 0; i < 15; i++) { const a = r() * 6.28, d = r() * 1.5, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 1.5 + r() * 1.5, l = .3 + r() * .6, tx = x + Math.cos(a) * l, tz = z + Math.sin(a) * l, w = .07; g.tri([x - w, -.3, z + w], [x + w, -.3, z - w], [tx, h, tz], i % 2 ? '#7f9440' : '#66812f'); if (i % 3 === 0) g.quad([tx - .1, h - .15, tz], [tx + .1, h - .15, tz + .05], [tx + .22, h + .6, tz + .1], [tx, h + .75, tz], '#efeadb'); } out.push(g); // kash grass
   return out.map(q => q.done(true));
+}
+/** Things seen along every river: brick kiln, mosque, phone mast, bamboo lift net. Local +x faces the water. */
+function landmarks() {
+  const k = new Geo(); k.cyl(-14, 0, 0, 2.6, 1.3, 34, '#8f3f28', 12); for (const y of [24, 28, 32]) k.cyl(-14, y, 0, 1.75 - (y - 24) * .035, 1.7 - (y - 24) * .035, 1.6, '#e8e1d0', 12); k.box(-14, 2, 0, 26, 4, 46, '#7d4a34'); k.box(-14, 4.1, 0, 20, .4, 40, '#5b3526'); for (let i = 0; i < 10; i++) k.box(6 + (i % 2) * 5, 1.1, -26 + i * 5.6, 3.6, 2.2, 4, i % 3 ? '#a4492c' : '#8c6a55');
+  const m = new Geo(); m.box(-10, 3.2, 0, 13, 6.4, 18, '#eef2ea'); m.box(-10, 6.6, 0, 14, .5, 19, '#2f8a5b'); for (const [z, r] of [[0, 3], [-6, 1.8], [6, 1.8]]) for (let i = 0; i < 5; i++) { const a = i / 5 * 1.571, b = (i + 1) / 5 * 1.571; m.cyl(-10, 6.8 + Math.sin(a) * r * 1.15, z, Math.cos(a) * r, Math.max(.05, Math.cos(b) * r), (Math.sin(b) - Math.sin(a)) * r * 1.15, '#3a9a68', 12); } for (const z of [-10.5, 10.5]) { m.cyl(-3, 0, z, 1.1, .85, 17, '#f4f6ef', 8); m.cyl(-3, 13, z, 1.5, 1.5, .5, '#2f8a5b', 8); m.cyl(-3, 17, z, 1.1, .05, 2.6, '#3a9a68', 8); } for (let i = 0; i < 5; i++) m.box(-3.45, 2.6, -7 + i * 3.5, .1, 3.2, 1.7, '#27463b'); for (let i = 0; i < 8; i++) m.box(-.4 + i * 1.5, -.1 - i * .3, 0, 1.5, .4, 9, '#b9b4a4');
+  const t = new Geo(); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) t.bar([-12 + a * 2.6, 0, b * 2.6], [-12 + a * .5, 46, b * .5], .13, '#c8463a'); for (let i = 0; i < 9; i++) { const s = 2.6 - i * .235, s2 = 2.6 - (i + 1) * .235, y = i * 5.1, y2 = y + 5.1, col = i % 2 ? '#e9ece8' : '#c8463a'; for (const f of [1, -1]) { t.bar([-12 - s, y, f * s], [-12 + s2, y2, f * s2], .07, col); t.bar([-12 + f * s, y, -s], [-12 + f * s2, y2, s2], .07, col); } } for (const z of [-1, 1]) t.box(-12, 43, z * 1.2, .5, 2.6, .4, '#f4f4f0');
+  const n = new Geo(); for (const s of [-1, 1]) { n.bar([-7, 0, s * .8], [7, 7.5, s * 6], .09, '#a5834c'); n.bar([-6, -2, s * 1.6], [-4.5, 3.4, s * .5], .1, '#7d5f35'); } n.bar([-7, 0, -.8], [-12, 3.4, 0], .08, '#a5834c'); n.bar([-7, 0, .8], [-12, 3.4, 0], .08, '#a5834c'); n.box(-5, 2.3, 0, 2, .12, 2.4, '#8a6238'); const P = (u: number, v: number) => [-4 + u * 11, 2 + u * 5.5 - Math.sin(u * 3.1416) * Math.cos((v - .5) * 3.1416) * 3.4, (v - .5) * (2 + u * 10)]; for (let i = 0; i <= 8; i++) for (let j = 0; j < 8; j++) { n.bar(P(i / 8, j / 8), P(i / 8, (j + 1) / 8), .025, '#4f8f8a'); n.bar(P(j / 8, i / 8), P((j + 1) / 8, i / 8), .025, '#4f8f8a'); }
+  return [k, m, t, n].map(q => q.done());
 }
 function inst(base: THREE.BufferGeometry, cap: number, attrs: Record<string, number>) {
   const g = new THREE.InstancedBufferGeometry(); g.index = base.index; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
@@ -34,16 +43,17 @@ const SWAY = `float sw=uChop*.5+.12;p.xz+=vec2(sin(uT*1.3+i0.x*.13),cos(uT*1.1+i
 export class Scenery {
   grp = new THREE.Group(); near: THREE.Mesh[] = []; far!: THREE.Mesh; bld!: THREE.Mesh; hut!: THREE.Mesh; town!: THREE.Points;
   radius = 2800; nearR = 330; private job: Generator<void, void> | null = null; private at = new THREE.Vector2(1e9, 0); private anchor = new THREE.Vector2(); private keep = 1;
+  deco: THREE.InstancedMesh[] = []; private dn = [0, 0, 0, 0];
   avoid: { x: number; z: number; r: number }[] = [];
   buf: { far: Float32Array; farB: Float32Array; nf: number; n: Float32Array[]; nb: Float32Array[]; nn: number[]; b: Float32Array; bd: Float32Array; nb2: number; h: Float32Array; hd: Float32Array; nh: number; t: Float32Array; nt: number };
-  static CAP = { far: 24000, near: 420, b: 2600, h: 900, t: 700 };
+  static CAP = { far: 24000, near: 1100, b: 3400, h: 1300, t: 700 };
   constructor(r: THREE.WebGLRenderer) {
     const pl = plants(), C = Scenery.CAP;
     // bake an impostor atlas once, so distant trees cost two triangles each
     const rt = new THREE.WebGLRenderTarget(1024, 256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 4 });
     const sc = new THREE.Scene(), bm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true, vertexShader: `varying vec3 vC,vN;varying float vY;void main(){vC=color;vN=normal;vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader: `varying vec3 vC,vN;varying float vY;void main(){vec3 n=normalize(vN);float k=.62+.34*n.y+.22*n.x;gl_FragColor=vec4(sqrt(vC*k*(.7+.04*vY)),1.);}` });
     const cam = new THREE.OrthographicCamera(-24, 24, 12, 0, -20, 20);
-    pl.forEach((g, i) => { const m = new THREE.Mesh(g, bm); m.position.x = -18 + i * 12; sc.add(m); });
+    pl.slice(0, 4).forEach((g, i) => { const m = new THREE.Mesh(g, bm); m.position.x = -18 + i * 12; sc.add(m); });
     r.setRenderTarget(rt); r.setClearColor('#3a5226', 0); r.clear(); r.render(sc, cam); r.setRenderTarget(null); r.setClearColor(0, 1);
     pl.forEach((g) => {
       const m = new THREE.Mesh(inst(g, C.near, { i0: 4, i1: 3 }), new THREE.ShaderMaterial({ uniforms: U as any, vertexColors: true, side: THREE.DoubleSide,
@@ -62,8 +72,9 @@ export class Scenery {
     this.bld = new THREE.Mesh(inst(bx.done(), C.b, { i0: 3, i1: 4, i2: 1 }), new THREE.ShaderMaterial({ uniforms: U as any, vertexColors: true, vertexShader: bv(''),
       fragmentShader: COMMON + LIT + /* glsl */`varying vec3 vN,vW,vC;varying vec2 vF;varying float vS;void main(){vec3 E=vW-cameraPosition;float d=length(E);
         float k=fract(vS*7.31);vec3 b=k<.22?vec3(.56,.5,.4):k<.4?vec3(.42,.2,.14):k<.55?vec3(.5,.52,.5):k<.68?vec3(.3,.42,.46):k<.82?vec3(.6,.42,.3):vec3(.62,.6,.55);vec3 c=b*vC;vec3 em=vec3(0.);
-        if(abs(vN.y)<.5){vec2 q=vF/vec2(2.6+4.*fract(vS*13.7),3.1);vec2 g=fract(q),id=floor(q);float aa=clamp(d*.0016,.02,.4);
-          float w=smoothstep(.2-aa,.2+aa,g.x)*smoothstep(.8+aa,.8-aa,g.x)*smoothstep(.3-aa,.3+aa,g.y)*smoothstep(.8+aa,.8-aa,g.y);w*=mix(1.,.45,smoothstep(300.,1400.,d));
+        if(abs(vN.y)<.5){vec2 q=vF/vec2(2.6+4.*fract(vS*13.7),3.1);vec2 g=fract(q),id=floor(q);vec2 fw=clamp(fwidth(q)*.75,.012,.5);
+          float w=smoothstep(.2-fw.x,.2+fw.x,g.x)*smoothstep(.8+fw.x,.8-fw.x,g.x)*smoothstep(.3-fw.y,.3+fw.y,g.y)*smoothstep(.8+fw.y,.8-fw.y,g.y);w=mix(w,.27,smoothstep(.22,.5,max(fw.x,fw.y)));
+          float fr=(smoothstep(.15,.2,g.x)-smoothstep(.8,.85,g.x))*smoothstep(.24,.28,g.y)*smoothstep(.88,.84,g.y)*(1.-smoothstep(.05,.2,fw.x));c=mix(c,c*1.25+.04,fr*(1.-w)*.8);
           float r=h21(id+vS*91.);c=mix(c,vec3(.07,.09,.1),w*.88);c*=1.-.35*smoothstep(.12,.04,g.y)*exp(-d/900.);if(k>.3&&k<.75)c=mix(c,vec3(.72,.7,.62),smoothstep(.16,.1,g.y)*.7);c*=.85+.15*vn(vF*.35+vS*40.);
           em=(r<.5?vec3(1.,.7,.34):vec3(.85,.9,1.))*w*step(.52,h21(id+vS*37.))*uNight*.85;}
         gl_FragColor=vec4(fogged(lit(c,normalize(vN))+em,E/d,d),1.);${TAIL}
@@ -75,15 +86,24 @@ export class Scenery {
         if(!roof){float w=step(.35,fract(vF.x/2.6))*step(fract(vF.x/2.6),.65)*step(.5,vF.y)*step(vF.y,1.9);c=mix(c,vec3(.08),w*.8);em=vec3(1.,.6,.25)*w*uNight*step(.4,k);}
         gl_FragColor=vec4(fogged(lit(c,normalize(vN))+em,E/d,d),1.);${TAIL}
       }` })); this.hut.frustumCulled = false; this.grp.add(this.hut);
+    this.deco = landmarks().map((g, i) => { const m = new THREE.InstancedMesh(g, solidMat(), [16, 16, 14, 40][i]); m.count = 0; m.frustumCulled = false; this.grp.add(m); return m; });
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(C.t * 3), 3).setUsage(THREE.DynamicDrawUsage)); tg.setDrawRange(0, 0);
     this.town = new THREE.Points(tg, new THREE.PointsMaterial({ map: glow(), size: 9, color: '#ffbe70', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.town.frustumCulled = false; this.town.renderOrder = 5; this.grp.add(this.town);
-    this.buf = { far: new Float32Array(C.far * 4), farB: new Float32Array(C.far * 3), nf: 0, n: pl.map(() => new Float32Array(C.near * 4)), nb: pl.map(() => new Float32Array(C.near * 3)), nn: [0, 0, 0, 0], b: new Float32Array(C.b * 3), bd: new Float32Array(C.b * 5), nb2: 0, h: new Float32Array(C.h * 3), hd: new Float32Array(C.h * 5), nh: 0, t: new Float32Array(C.t * 3), nt: 0 };
+    this.buf = { far: new Float32Array(C.far * 4), farB: new Float32Array(C.far * 3), nf: 0, n: pl.map(() => new Float32Array(C.near * 4)), nb: pl.map(() => new Float32Array(C.near * 3)), nn: [0, 0, 0, 0, 0], b: new Float32Array(C.b * 3), bd: new Float32Array(C.b * 5), nb2: 0, h: new Float32Array(C.h * 3), hd: new Float32Array(C.h * 5), nh: 0, t: new Float32Array(C.t * 3), nt: 0 };
   }
   private *build(x: number, z: number) {
     const B = this.buf, C = Scenery.CAP, W = geo.W, D = geo.tex.image.data as unknown as Uint8Array, N = geo.N, wx = geo.win.x, wz = geo.win.z, R = this.radius;
-    B.nf = B.nb2 = B.nh = B.nt = 0; B.nn.fill(0); let want = 0;
+    B.nf = B.nb2 = B.nh = B.nt = 0; B.nn.fill(0); this.dn.fill(0); let want = 0;
     const ci = Math.floor((x - wx) / W.dx), cj = Math.floor((z - wz) / W.dy), rj = Math.ceil(R / W.dy), ri = Math.ceil(R / W.dx), gx = Math.floor(wx / W.dx + .5), gz = Math.floor(wz / W.dy + .5);
     const wet = (i: number, j: number) => i < 0 || j < 0 || i >= N || j >= N || D[(j * N + i) * 4] > 128;
+    // surveyed buildings around the ghats come first; the random ones stay outside that circle
+    const zones: { x: number; z: number }[] = [], taken = new Set<number>(), cell = (X: number, Z: number) => Math.floor(X / 9) * 40009 + Math.floor(Z / 9);
+    for (const id in geo.real) { const [hx, hz, nx, nz] = W.ghats[id], q = geo.real[id]; if (Math.hypot(hx - x, hz - z) > R + 500 || q.length < 60) continue; zones.push({ x: hx, z: hz }); const city = id === 'dhaka' || id === 'fatullah', town = city || id === 'barishal' || id === 'patuakhali' || id === 'chandpur' || id === 'munshiganj', tl = GHATS[id].size === 3 ? 165 : 75;
+      for (let i = 0; i < q.length; i += 6) { const X = hx + q[i] / 10, Z = hz + q[i + 1] / 10, w = q[i + 2] / 10, dd = q[i + 3] / 10, dx = X - hx, dz = Z - hz, al = dx * nz - dz * nx, out = dx * nx + dz * nz; if ((Math.abs(al) < tl && out > -48) || (Math.abs(al) < 210 && out > -16 && out < 60) || geo.water(X, Z) > .4) continue; const r = rng(q[i] * 7 + q[i + 1] | 0), area = w * dd, fl = q[i + 5] || (area < 45 || !town ? 1 : city ? 2 + (r() * Math.min(6, area / 55) | 0) : 1 + (r() * Math.min(5, area / 70) | 0));
+        for (let u = -w / 2; u <= w / 2; u += 6) for (let v = -dd / 2; v <= dd / 2; v += 6) { const c = Math.cos(q[i + 4] / 100), s = Math.sin(q[i + 4] / 100); taken.add(cell(X + c * u - s * v, Z + s * u + c * v)); }
+        if (fl > 1 || (town && area > 130)) { if (B.nb2 < C.b) { const k = B.nb2++; B.b.set([X - x, 1.9, Z - z], k * 3); B.bd.set([w, fl * 3.1 + .6, dd, -q[i + 4] / 100, r()], k * 5); if (B.nt < C.t * .7 && r() < .12) B.t.set([X - x, 6, Z - z], B.nt++ * 3); } }
+        else if (B.nh < C.h) { const k = B.nh++, lng = w >= dd; B.h.set([X - x, 2, Z - z], k * 3); B.hd.set([lng ? w : dd, 4.4 + r() * 1.6, (lng ? dd : w) * 1.15, -q[i + 4] / 100 + (lng ? 0 : Math.PI / 2), r()], k * 5); if (B.nt < C.t * .8 && r() < .15) B.t.set([X - x, 4, Z - z], B.nt++ * 3); } } yield; }
+    const inReal = (X: number, Z: number) => zones.some(q => Math.hypot(X - q.x, Z - q.z) < 500);
     // rows from the middle outwards, so nearby scenery always wins the space
     for (let q = 0; q <= rj * 2; q++) {
       const j = cj + (q & 1 ? -(q + 1 >> 1) : q >> 1); if (j < 9 || j > N - 10) continue;
@@ -95,18 +115,21 @@ export class Scenery {
         if (!sh && (d > 420 || t < 2)) { if (!(bu > 1 && e > 3)) continue; if (d > 900) continue; }
         const r = rng((gx + i) * 73856093 ^ (gz + j) * 19349663), cxw = wx + i * W.dx, czw = wz + j * W.dy;
         if (this.avoid.some(a => Math.abs(cxw + 17 - a.x) < a.r && Math.abs(czw + 18 - a.z) < a.r && Math.hypot(cxw + 17 - a.x, czw + 18 - a.z) < a.r)) continue;
-        if (bu >= 1 && r() < bu * .42) {
+        if (bu >= 1 && r() < bu * .42 && !inReal(cxw, czw)) {
           const city = czw < 24500 && cxw < 52000, X = cxw + 17 + (r() - .5) * 12, Z = czw + 18 + (r() - .5) * 12, big = bu > 1.5;
           if (geo.water(X, Z) < .12) {
             if ((city && big) || (big && r() < .35)) { if (B.nb2 < C.b) { const k = B.nb2++, fl = city ? 3 + Math.floor(r() ** 1.5 * 9) : 1 + Math.floor(r() * 4); B.b.set([X - x, 2, Z - z], k * 3); B.bd.set([11 + r() * 13, fl * 3.1 + .6, 10 + r() * 12, (r() - .5) * .3 + .5, r()], k * 5); if (B.nt < C.t && r() < .3) B.t.set([X - x + 12, 7, Z - z + 12], B.nt++ * 3); } }
             else if (B.nh < C.h) { const k = B.nh++; B.h.set([X - x, 2.1, Z - z], k * 3); B.hd.set([9 + r() * 7, 5 + r() * 1.6, 7 + r() * 3, r() * 3, r()], k * 5); if (B.nt < C.t && r() < .22) B.t.set([X - x + 8, 5, Z - z + 5], B.nt++ * 3); }
           }
         }
+        if (sh && d < this.nearR) for (let k = 0; k < 5; k++) { const X = cxw + r() * W.dx, Z = czw + r() * W.dy, f = geo.water(X, Z); if (f > .46 || f < .16 || r() > this.keep) continue; if (B.nn[4] < C.near) { const c = B.nn[4]++; B.n[4].set([X - x, geo.height(f) - .1, Z - z, .7 + r() * .7], c * 4); B.nb[4].set([r() * 6.28, 0, .8 + r() * .4], c * 3); } }
+        if (sh && e <= 8 && ((gx + i) % 3 === 0) && ((gz + j) % 3 === 0)) { const h = rng((gx + i) * 912931 ^ (gz + j) * 1299709), v = h(), rural = bu < 1.2; // landmarks
+          const kind = rural && czw < 62000 && v < .02 ? 0 : v > .985 ? 1 : v > .97 ? 2 : rural && v > .85 ? 3 : -1; if (kind >= 0) { const im = this.deco[kind], a = Math.atan2(geo.water(cxw, czw + 60) - geo.water(cxw, czw - 60), geo.water(cxw + 60, czw) - geo.water(cxw - 60, czw)), out = kind === 3 ? 34 : -14, X = cxw + 17 + Math.cos(a) * out, Z = czw + 18 + Math.sin(a) * out, f = geo.water(X, Z), n = this.dn[kind]; if (n < im.instanceMatrix.count && (kind === 3 ? f < .8 && f > .3 : f < .2)) { im.setMatrixAt(n, new THREE.Matrix4().makeRotationY(-a).setPosition(X - x, kind === 3 ? 0 : 1.9, Z - z)); this.dn[kind]++; } } }
         if (t >= 1) {
           const n = d < 700 ? 1 + t * 1.6 : d < 1700 ? 1 + t * .7 : t * .8, big = d > 1700 ? 1.45 : 1;
           for (let k = 0; k < n; k++) {
             const a = r(), b2 = r(), kd = r(), s = (.72 + r() * .62), tint = .78 + r() * .45, rot = r() * 6.28; if (r() > this.keep) continue;
-            const X = cxw + a * W.dx, Z = czw + b2 * W.dy, f = geo.water(X, Z); if (f > .3) continue;
+            const X = cxw + a * W.dx, Z = czw + b2 * W.dy, f = geo.water(X, Z); if (f > .3 || taken.has(cell(X, Z))) continue;
             const ty = kd < .5 ? 0 : kd < .78 ? 1 : kd < .88 ? 2 : 3, y = geo.height(f) - .15; want++;
             if (d < this.nearR && B.nn[ty] < C.near) { const c = B.nn[ty]++; B.n[ty].set([X - x, y, Z - z, s], c * 4); B.nb[ty].set([rot, 0, tint], c * 3); }
             else if (B.nf < C.far) { const c = B.nf++; B.far.set([X - x, y, Z - z, s * big], c * 4); B.farB.set([(rot > 3.14 ? 1 : -1) * big, ty, tint], c * 3); }
@@ -120,7 +143,7 @@ export class Scenery {
     up(this.far, 'i0', B.far, B.nf); up(this.far, 'i1', B.farB, B.nf);
     up(this.bld, 'i0', B.b, B.nb2); up(this.bld, 'i1', B.bd, B.nb2, 5, 0); up(this.bld, 'i2', B.bd, B.nb2, 5, 4); up(this.hut, 'i0', B.h, B.nh); up(this.hut, 'i1', B.hd, B.nh, 5, 0); up(this.hut, 'i2', B.hd, B.nh, 5, 4);
     const tp = this.town.geometry.attributes.position as THREE.BufferAttribute; (tp.array as Float32Array).set(B.t.subarray(0, B.nt * 3)); tp.needsUpdate = true; this.town.geometry.setDrawRange(0, B.nt);
-    this.anchor.set(x, z);
+    this.deco.forEach((m, i) => { m.count = this.dn[i]; m.instanceMatrix.needsUpdate = true; m.visible = m.count > 0; }); this.anchor.set(x, z);
   }
   reset() { this.job = null; this.at.set(1e9, 0); }
   update(x: number, z: number, all = false) {
@@ -131,15 +154,43 @@ export class Scenery {
   }
 }
 // ---- ghats
-export interface Ghat { id: string; x: number; z: number; nx: number; nz: number; grp: THREE.Group; crowd: THREE.InstancedMesh; len: number }
+export interface Ghat { id: string; x: number; z: number; nx: number; nz: number; grp: THREE.Group; crowd: THREE.InstancedMesh; len: number; lo: number; hi: number }
 /** Local point (along quay, up, out over the river) to world. */
 export const local = (g: { x: number; z: number; nx: number; nz: number }, a: number, out: number) => ({ x: g.x + g.nz * a + g.nx * out, z: g.z - g.nx * a + g.nz * out });
 export function board(text: string, sub: string, bg: string) {
   return canvas(1024, 192, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffe7a6'; c.lineWidth = 8; c.strokeRect(9, 9, w - 18, h - 18); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `800 92px ${FONT}`; c.fillText(text, w / 2, 80, w - 50); c.font = `600 40px ${FONT}`; c.fillStyle = '#ffe7a6'; c.fillText(sub, w / 2, 154, w - 50); });
 }
-export function makeGhat(id: string): Ghat {
-  const [x, z, nx, nz] = geo.W.ghats[id], g = GHATS[id], S = new Geo(), big = g.size, half = big === 3 ? 190 : 42 + big * 14, grp = new THREE.Group();
-  for (let a = -half; a < half - 1; a += 38) { // pontoons
+/** Each terminal after what is known of the place: news reports, the district pages and the surveyed map. */
+function terminal(S: Geo, id: string) {
+  const shed = (x: number, z: number, w: number, d: number, h: number, roof: string, wall: string, open = false) => { if (!open) { S.box(x, 2 + h / 2, z, w, h, d, wall); for (let a = -w / 2 + 2; a < w / 2 - 1; a += 3.4) S.box(x + a, 3.1, z + d / 2 + .05, 1.7, 1.6, .1, '#2c3a40'); } else for (let a = -w / 2; a <= w / 2 + .1; a += w / Math.max(1, Math.round(w / 5))) for (const s of [-1, 1]) S.box(x + a, 2 + h / 2, z + s * d / 2, .2, h, .2, '#d8dcd6'); const y = 2 + h, r = d * .24, q = (a: number[], b: number[], c: number[], e: number[]) => { S.quad(a, b, c, e, roof); S.quad(e, c, b, a, roof); }; q([x - w / 2 - .7, y, z + d / 2 + .8], [x + w / 2 + .7, y, z + d / 2 + .8], [x + w / 2 + .7, y + r, z], [x - w / 2 - .7, y + r, z]); q([x + w / 2 + .7, y, z - d / 2 - .8], [x - w / 2 - .7, y, z - d / 2 - .8], [x - w / 2 - .7, y + r, z], [x + w / 2 + .7, y + r, z]); };
+  const block = (x: number, z: number, w: number, d: number, fl: number, wall: string, trim: string, step = 6.4) => { const h = fl * 4.1; S.box(x, 2 + h / 2, z, w, h, d, wall); for (let y = 0; y < fl; y++) { S.box(x, 2 + y * 4.1 + 4, z + d / 2 + .9, w + 1.2, .35, 2.4, trim); S.box(x, 2 + y * 4.1 + 4.6, z + d / 2 + 2, w + 1.2, .8, .1, y < fl - 1 ? '#e8ece6' : trim); for (let a = -w / 2 + 3; a < w / 2; a += step) { S.box(x + a, 2 + y * 4.1 + 2, z + d / 2 + 1.8, .45, 4, .45, '#fbf6e6'); S.box(x + a + step / 2, 2 + y * 4.1 + 1.8, z + d / 2 + .06, step * .56, 2.4, .1, '#38505a'); } } S.box(x, 2 + h + .3, z, w + 2, .6, d + 1.6, '#b9b4a4'); return h; };
+  const stalls = (n: number, w: number, z = -13) => { for (let i = 0; i < n; i++) { const a = (i / n - .5) * w, c = ['#c8202f', '#1f62a8', '#e0a52a', '#2f8a5b', '#d9d5c6'][i % 5]; S.box(a, 4.4, z, 3, .1, 2.8, c, .1 * (i % 5) - .2); for (const s of [-1, 1]) S.box(a + s * 1.2, 3.2, z, .08, 2.4, .08, '#8a6a44'); S.box(a, 2.5, z + .4, 2.3, .9, 1, '#9a6b3e'); for (let k = 0; k < 4; k++) S.box(a - .8 + k * .5, 3.05, z + .4, .3, .24, .5, ['#e0a52a', '#c8202f', '#f0ead8', '#2f8a5b'][(i + k) % 4]); } };
+  const plaza = (w: number, d = 26) => S.box(0, 1.9, -7 - d / 2, w, .3, d, '#8b877c'), ccBlocks = (a0: number, a1: number) => { for (let r = 0; r < 5; r++) for (let a = a0; a < a1; a += 1.25) S.box(a + (r % 2) * .6, 1.7 - r * .42, -5 + r * 1.9, 1.1, .5, 1.7, ['#a5a398', '#97968c', '#b0ada1'][(a * 7 + r | 0) % 3 >>> 0]); };
+  const ferry = (a: number) => { S.box(a, .6, 12, 34, 1.6, 15, '#55585a'); S.box(a, 1.45, 12, 34, .15, 15.2, '#7c7a70'); S.box(a, 1.7, -4, 8, .3, 20, '#6d6f70'); for (const s of [-4, 4]) S.box(a + s, 2.3, -4, .15, 1, 20, '#e8c23a'); for (let i = 0; i < 4; i++) { const z = -18 - i * 11, c = ['#c8202f', '#1f62a8', '#e0a52a', '#2f8a5b'][i]; S.box(a, 3.7, z, 2.5, 2.6, 7, c); S.box(a, 3.1, z + 4.4, 2.3, 2, 1.7, '#e8e6de'); S.box(a, 3.7, z + 5.3, 2, .8, .1, '#22343c'); } };
+  const lampPosts = (w: number) => { for (let a = -w / 2; a <= w / 2; a += 18) { S.bar([a, 2, -9], [a, 8.5, -9], .1, '#7d8788'); S.box(a, 8.5, -8.2, .25, .15, 1.6, '#e8e6de'); } };
+  let th = 4.4, tz = -28; lampPosts(id === 'dhaka' ? 300 : 90);
+  if (id === 'dhaka') { // two long storeys and a third set back, red bands; Ahsan Manzil upstream, Lalkuthi downstream
+    plaza(330); th = block(0, -30, 262, 17, 3, '#efe6cc', '#b5282f'); for (const s of [-1, 1]) block(s * 112, -29, 30, 21, 4, '#e6d8b6', '#b5282f', 5); stalls(22, 300, -13);
+    const mx = -470, mz = -46, P = '#c4647a', W = '#f1dcd8'; S.box(mx, 6.4, mz, 74, 9, 20, P); S.box(mx, 7, mz + 10.3, 75, .5, .5, W); S.box(mx, 11.1, mz, 76, .6, 21.6, W); for (let a = -34; a <= 34; a += 4.2) { S.box(mx + a, 6.2, mz + 10.5, .7, 9, .7, W); for (const y of [4.3, 8.7]) S.box(mx + a + 2.1, y, mz + 10.06, 1.9, 2.8, .15, '#5a3038'); } S.box(mx, 13.5, mz, 17, 6, 17, P); S.cyl(mx, 16.4, mz, 6.6, 6.6, 3.4, P, 14); for (let i = 0; i < 7; i++) { const a = i / 7 * 1.571, b = (i + 1) / 7 * 1.571; S.cyl(mx, 19.8 + Math.sin(a) * 8, mz, Math.cos(a) * 6.8, Math.max(.1, Math.cos(b) * 6.8), (Math.sin(b) - Math.sin(a)) * 8, '#d98c98', 16); } S.cyl(mx, 27.6, mz, .3, .05, 3, W, 6); for (let i = 0; i < 9; i++) S.box(mx, 2 + (8 - i) * .5, mz + 11 + i * 1.1, 13 + i * 1.3, .5, 1.2, W); S.box(mx, 1.9, mz + 22, 96, .3, 26, '#5f8a3f');
+    const lx = 306, lz = -26; S.box(lx, 6.6, lz, 38, 9.2, 18, '#a8322c'); for (const s of [-1, 0, 1]) { S.cyl(lx + s * 15, 2, lz + 9, 2.4, 2.2, 12.4, '#b43a32', 8); S.cyl(lx + s * 15, 14.4, lz + 9, 2.7, .2, 4.4, '#d9c9a4', 8); } for (let a = -16; a <= 16; a += 4) for (const y of [4.3, 8.8]) S.box(lx + a, y, lz + 9.1, 1.5, 2.6, .2, '#f0dfc0'); }
+  else if (id === 'barishal') { plaza(150); th = block(0, -31, 84, 16, 2, '#f0ead6', '#1f6fa8'); shed(62, -27, 30, 12, 4.4, '#7e8a8c', '#cfd8d2'); shed(-62, -27, 28, 12, 4.4, '#7e8a8c', '#d8d2bd'); stalls(16, 140); for (let i = 0; i < 7; i++) S.box(-24 + i * 8, 4.2, -21.3, 5, 1.3, .2, ['#c8202f', '#1f62a8', '#2f8a5b'][i % 3]); }
+  else if (id === 'chandpur') { // the new terminal still a concrete skeleton, passengers use tin sheds in front
+    plaza(140); for (const [cx, fl] of [[-46, 4], [0, 3], [46, 2]]) { for (let y = 0; y <= fl; y++) S.box(cx, 2 + y * 3.7, -48, 32, .4, 16, '#a9a69b'); for (let a = -15; a <= 15; a += 5) for (const z of [-55, -48, -41]) { S.box(cx + a, 2 + fl * 1.85, z, .55, fl * 3.7, .55, '#b5b2a6'); for (const o of [-.15, .15]) S.bar([cx + a + o, 2 + fl * 3.7, z], [cx + a + o * 2, 3.8 + fl * 3.7, z], .03, '#8a4a2a'); } for (let i = 0; i < 9; i++) S.bar([cx - 16 + i * 4, 2, -39], [cx - 16 + i * 4, 2 + fl * 3.7, -39], .06, '#c0a060'); } for (const a of [-32, 0, 32]) shed(a, -25, 28, 10, 3.8, a ? '#8b9698' : '#b0483a', '', true); th = 6; tz = -31; stalls(14, 130); }
+  else if (id === 'bhola') { plaza(90, 20); shed(0, -24, 34, 10, 4, '#a8483a', '#d8d2bd', true); shed(-30, -25, 18, 9, 3.6, '#7e8a8c', '#7fa08c'); ccBlocks(-70, 70); ferry(-128); for (let i = 0; i < 6; i++) S.box(76 + i * 3.3, 1.5 - i * .32, 4 + i * 1.2, 3, .3, 4, '#8d8a80', .1 * i); for (const a of [74, 82, 90]) S.cyl(a, -2, 7, .35, .35, 5 + (a % 3), '#9a978b', 7); th = 5.6; stalls(12, 110); }
+  else if (id === 'patuakhali') { plaza(100); th = block(0, -30, 44, 14, 2, '#e9e4cf', '#2f8a5b', 5.5); for (let i = 0; i < 9; i++) S.cyl(-74 + i * 18, -.55, 2 + (i % 3), 13, 7, 1.15, i % 2 ? '#c6b68c' : '#bba97c', 12); stalls(12, 95); }
+  else if (id === 'amtali') { plaza(80); th = block(0, -28, 24, 11, 1, '#e6dfc6', '#1f62a8', 4.8); shed(26, -25, 20, 9, 3.6, '#7e8a8c', '#c9b98e'); ccBlocks(-60, 60); ferry(-172); stalls(9, 80); }
+  else if (id === 'betua') { // a riverside outing as much as a ghat
+    plaza(120, 22); shed(0, -24, 22, 9, 3.8, '#2f7f9a', '#efe9d6'); ccBlocks(-110, 110); for (let i = 0; i < 9; i++) { const a = -88 + i * 22; if (Math.abs(a) < 14) continue; S.cyl(a, 2, -13, .09, .09, 3, '#d8dcd6', 6); S.cyl(a, 4.6, -13, 2.3, .1, 1.1, ['#e0503a', '#f0c23a', '#3a8fc0', '#3a9a68'][i % 4], 10); for (const s of [-1.4, 1.4]) S.box(a + s, 2.5, -13, .5, .12, 2, '#9a6b3e'); S.cyl(a + 9, 2, -17, 1.1, 1.2, .8, '#b5563a', 8); S.cyl(a + 9, 2.8, -17, .9, .1, 1.6, '#4f8a35', 7); } th = 5.4; stalls(10, 100, -20); }
+  else if (id === 'munshiganj') { plaza(90); th = block(0, -29, 30, 12, 1, '#efe6cc', '#8a3b2c', 5); shed(-32, -26, 22, 10, 3.8, '#a8483a', '#cfd8d2'); shed(32, -26, 22, 10, 3.8, '#7e8a8c', '', true); stalls(11, 90); }
+  else if (id === 'fatullah') { // oil depots stand behind this quay
+    plaza(90); th = block(0, -29, 26, 11, 1, '#e4ded0', '#1f62a8', 5); for (const [cx, cz, n] of [[-238, -210, 5], [-318, -132, 6]]) for (let i = 0; i < n; i++) { const a = cx + (i % 3) * 24, z = cz - (i / 3 | 0) * 24; S.cyl(a, 1.9, z, 9.5, 9.5, 11, i % 2 ? '#dfe3e0' : '#c9d0cc', 18); S.cyl(a, 12.9, z, 9.5, .4, 1.6, '#b4bbb8', 18); for (let k = 0; k < 6; k++) S.box(a + Math.cos(k * .3) * 9.7, 3 + k * 1.8, z + Math.sin(k * .3) * 9.7, .9, .15, 1.6, '#e8c23a'); } stalls(9, 80); }
+  else { // monpura, hatiya: bare island bank, tin sheds, bamboo and sandbags
+    S.box(0, 1.8, -16, 60, .3, 14, '#a48f63'); shed(0, -23, 15, 8, 3.2, '#8b9698', '#b89a64'); shed(20, -25, 11, 7, 3, '#a8483a', '#9a8458'); shed(-19, -25, 12, 7, 3, '#7e8a8c', '#a98d5a', id === 'hatiya'); if (id === 'hatiya') ccBlocks(-46, 46); else for (let i = 0; i < 44; i++) S.box(-48 + i * 2.2, 1.2 - (i % 3) * .5, -4 + (i % 3) * 1.7, 2.2, .6, 1.1, i % 2 ? '#d2c6a2' : '#c0b38c', .2 * (i % 4)); for (let a = -40; a <= 40; a += 10) S.bar([a, -2, -1], [a + 1, 4.4, -1.5], .13, '#a5834c'); th = 4; tz = -24; stalls(6, 56); }
+  return { th, tz };
+}
+export function makeGhat(id: string, lo = 0, hi = 0): Ghat {
+  const [x, z, nx, nz] = geo.W.ghats[id], g = GHATS[id], S = new Geo(), big = g.size, half = big === 3 ? 190 : 42 + big * 14, from = Math.min(-half, lo), to = Math.max(half, hi), grp = new THREE.Group();
+  for (let a = from; a < to - 1; a += 38) { // pontoons
     const c = a + 19; S.box(c, .55, 13, 36.6, 1.7, 14, '#3f4a4d'); S.box(c, 1.45, 13, 36.8, .16, 14.2, '#77796f');
     for (let i = -1; i <= 1; i++) { S.box(c + i * 13, 3.2, 8, .22, 3.5, .22, '#d8dcd6'); S.box(c + i * 13, 3.2, 17, .22, 3.5, .22, '#d8dcd6'); }
     S.box(c, 5.05, 12.4, 36, .14, 11.8, '#2f7f63'); S.box(c, 5.0, 18.3, 36, .5, .1, '#c8202f'); for (let i = 0; i < 6; i++) S.cyl(c - 15 + i * 6, 1.5, 19.3, .22, .22, .75, '#e5b021', 6);
@@ -147,21 +198,17 @@ export function makeGhat(id: string): Ghat {
     S.box(c, 1.6, -3, 5, .22, 20, '#8a8c84'); for (const s of [-2.5, 2.5]) S.box(c + s, 2.2, -3, .12, 1.1, 20, '#e8c23a');
   }
   for (let i = 0; i < big * 7; i++) { const a = (i / (big * 7) - .5) * half * 1.7; S.box(a, 2.1, 15 + (i % 3), 1.1, 1, 1, ['#a8743c', '#3c7f8d', '#b8483c'][i % 3], i); S.cyl(a + 1.7, 1.55, 14 + (i % 2) * 2, .45, .5, .7, '#d8c49a', 7); }
-  const tl = big === 3 ? 260 : big === 2 ? 80 : 36, th = big === 3 ? 13 : big === 2 ? 8 : 4.4, tz = -30;
-  S.box(0, 1.9, -20, tl + 60, .3, 26, '#8b877c'); S.box(0, 2 + th / 2, tz, tl, th, 17, '#e9dfc4');
-  for (let y = 0; y < Math.floor(th / 4.2); y++) { S.box(0, 2 + y * 4.2 + 4.1, tz + 9.2, tl + 1.5, .4, 2.6, '#c8202f'); for (let a = -tl / 2 + 3; a < tl / 2; a += 6.4) { S.box(a, 2 + y * 4.2 + 2, tz + 9.8, .5, 4, .5, '#fbf6e6'); S.box(a + 3.2, 2 + y * 4.2 + 1.9, tz + 8.55, 3.6, 2.4, .1, '#38505a'); } }
-  S.box(0, 2 + th + .3, tz, tl + 3, .6, 19, '#b9b4a4');
-  for (let i = 0; i < 6 * big; i++) { const a = (i / (6 * big) - .5) * (tl + 50); S.box(a, 3.3, -13, 2.6, .1, 2.6, ['#c8202f', '#1f62a8', '#e0a52a', '#2f8a5b'][i % 4], .1 * (i % 5)); for (const s of [-1, 1]) S.box(a + s * 1.1, 2.6, -13, .08, 1.5, .08, '#8a6a44'); S.box(a, 2.5, -13.3, 2.1, .7, 1, '#9a6b3e'); }
+  const { th, tz } = terminal(S, id);
   const m = new THREE.Mesh(S.done(), solidMat()); m.receiveShadow = m.castShadow = true; grp.add(m);
   const tx = board(g.bn + (id === 'dhaka' ? '' : ' লঞ্চ ঘাট'), id === 'dhaka' ? 'ঢাকা নদী বন্দর  •  SADARGHAT' : g.en.toUpperCase(), '#0f5b46'), sm = new THREE.MeshLambertMaterial({ map: tx, emissiveMap: tx, emissive: '#fff', emissiveIntensity: 0 }); nightMats.push(sm);
-  const wS = big === 3 ? 44 : 22, sg = new THREE.Mesh(new THREE.PlaneGeometry(wS, wS * .1875), sm); sg.position.set(0, 2 + th + wS * .094 + .7, tz + 9.4); grp.add(sg);
+  const wS = big === 3 ? 44 : id === 'monpura' || id === 'hatiya' ? 13 : 20, sg = new THREE.Mesh(new THREE.PlaneGeometry(wS, wS * .1875), sm); sg.position.set(0, 2 + th + wS * .094 + .7, tz + 9.4); grp.add(sg);
   const s2 = new THREE.Mesh(new THREE.PlaneGeometry(13, 2.44), sm); s2.position.set(0, 6.4, 18.4); grp.add(s2);
-  const lp: number[] = []; for (let a = -half + 8; a < half; a += 19) lp.push(a, 4.8, 17); const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+  const lp: number[] = []; for (let a = from + 8; a < to; a += 19) lp.push(a, 4.8, 17); const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
   const lm = new THREE.PointsMaterial({ map: glow(), size: 11, color: '#fff0cc', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); const pts = new THREE.Points(lg, lm); pts.renderOrder = 5; pts.onBeforeRender = () => { lm.opacity = U.uNight.value; }; grp.add(pts);
   const n = [0, 50, 90, 190][big], cr = new THREE.InstancedMesh(person(), new THREE.MeshLambertMaterial({ vertexColors: true }), n), r = rng(x | 0), M = new THREE.Matrix4(), c = new THREE.Color();
   for (let i = 0; i < n; i++) { const q = r() < .65, a = (r() - .5) * half * 1.9; M.makeRotationY(r() * 6.28).setPosition(a, q ? 1.55 : 2.05, q ? 8 + r() * 11 : -21 + r() * 9); cr.setMatrixAt(i, M); cr.setColorAt(i, c.setHSL(r(), .55, .3 + r() * .4)); }
   grp.add(cr); grp.rotation.y = Math.atan2(nx, nz);
-  return { id, x, z, nx, nz, grp, crowd: cr, len: half };
+  return { id, x, z, nx, nz, grp, crowd: cr, len: half, lo: from, hi: to + 0 };
 }
 export function freeGroup(o: THREE.Object3D) { o.traverse(q => { const m = q as THREE.Mesh; if (m.geometry) m.geometry.dispose(); const mt = m.material as any; if (mt && mt !== solidMat()) { mt.map && mt.map !== glow() && mt.map.dispose(); const i = nightMats.indexOf(mt); if (i >= 0) nightMats.splice(i, 1); mt.dispose(); } }); o.removeFromParent(); }
 // ---- bridges, at surveyed positions

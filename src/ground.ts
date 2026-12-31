@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COMMON, U, O } from './env';
+import './wake';
 /** River surface: one draw call, no extra render passes. Reflections of banks and the ship are traced in the shader. */
 export function makeWater() {
   const R = 84, S = 96, p: number[] = [], ix: number[] = [];
@@ -7,12 +8,16 @@ export function makeWater() {
   for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: U as any, defines: { HI: 1 },
-    vertexShader: `uniform vec2 uOff;uniform float uT,uAmp;varying vec3 vW;varying vec2 vP;
+    uniforms: U as any, defines: { HI: 1 } as Record<string, number>,
+    vertexShader: `uniform vec2 uOff;uniform float uT,uAmp;uniform sampler2D tSim;uniform vec4 uSim;varying vec3 vW;varying vec2 vP;
     void main(){vec4 w=modelMatrix*vec4(position,1.);vec2 q=w.xz+uOff;float r=length(position.xz);
       float h=.5*sin(q.x*.062+q.y*.031+uT*.9)+.32*sin(q.x*-.041+q.y*.094+uT*1.25)+.18*sin(q.x*.17+q.y*-.13+uT*1.9);
-      w.y+=h*uAmp*(1.-smoothstep(90.,420.,r));vW=w.xyz;vP=q;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: COMMON + /* glsl */`varying vec3 vW;varying vec2 vP;uniform vec4 uShip,uLamp;uniform vec3 uShipD,uShipC,uLampD;
+      w.y+=h*uAmp*(1.-smoothstep(90.,420.,r));
+      #ifdef SIM
+      vec2 su=(w.xz-uSim.xy)*uSim.z;if(uSim.z>0.&&all(greaterThan(su,vec2(.01)))&&all(lessThan(su,vec2(.99))))w.y+=texture2D(tSim,su).r*.8;
+      #endif
+      vW=w.xyz;vP=q;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: COMMON + /* glsl */`varying vec3 vW;varying vec2 vP;uniform vec4 uShip,uLamp;uniform vec3 uShipD,uShipC,uLampD;uniform sampler2D tSim,tRef;uniform vec4 uSim;uniform mat4 uRM;uniform float uMK;
     vec2 box(vec3 o,vec3 d){vec3 i=1./(d+vec3(1e-5)),a=(-uShipD-o)*i,b=(uShipD-o)*i,mn=min(a,b),mx=max(a,b);return vec2(max(max(mn.x,mn.y),mn.z),min(min(mx.x,mx.y),mx.z));}
     vec3 toShip(vec3 v){return vec3(v.x*uShip.z+v.z*uShip.w,v.y,-v.x*uShip.w+v.z*uShip.z);}
     void main(){
@@ -22,6 +27,14 @@ export function makeWater() {
       float near=exp(-dist/700.);
       vec2 s=((a.rg-.502)*1.1+(vec2(-b.g,b.r)+vec2(.502,-.502))*.9)*(.35+uChop)+(c.rg-.502)*(.32+uChop*.7)*near;
       s*=mix(.35,1.,near);
+      float wf=0.,wh=0.;
+      #ifdef SIM
+      vec2 su=(vW.xz-uSim.xy)*uSim.z;
+      if(uSim.z>0.&&all(greaterThan(su,vec2(.01)))&&all(lessThan(su,vec2(.99)))){
+        float e=uSim.w*uSim.z;vec4 w0=texture2D(tSim,su);
+        vec2 g=vec2(texture2D(tSim,su+vec2(e,0.)).r-texture2D(tSim,su-vec2(e,0.)).r,texture2D(tSim,su+vec2(0.,e)).r-texture2D(tSim,su-vec2(0.,e)).r)/(2.*uSim.w);
+        s+=clamp(g*2.3,-.8,.8);wf=w0.b;wh=w0.r;s+=(c.rg-.502)*min(1.,wf)*1.3; }
+      #endif
       vec3 N=normalize(vec3(-s.x,1.,-s.y));
       float nv=max(dot(-I,N),.0);float F=.02+.9*pow(1.-nv,5.);F=min(F,.82);
       vec3 R=reflect(I,N);R.y=abs(R.y)+.015;R=normalize(R);
@@ -31,29 +44,41 @@ export function makeWater() {
       float hit=0.;vec3 bk=vec3(0.);
       for(int i=0;i<4;i++){float d=float(i*i)*70.+45.;vec4 g=mapAt(vP+R.xz*d);float top=(7.+g.g*6.+g.b*22.)*step(g.r,.42);float k=smoothstep(top,top*.55,R.y*d)*(1.-hit);bk+=k*mix(vec3(.045,.075,.03),vec3(.2,.17,.15),g.b)*(uAmb*1.1+uSunC*.12);hit+=k;}
       rf=mix(rf,bk,hit*.85);
-      float shade=1.;
+      float shade=1.,mr=0.;
+      #ifdef MIRROR
+      { vec4 rc=uRM*vec4(vW.x,0.,vW.z,1.);vec2 ru=rc.xy/rc.w,ds=vec2(s.x*.55+s.y*.25,abs(s.y)+abs(s.x))*vec2(.075,-.07)*(1.-exp(-dist/40.));
+        vec4 r0=texture2D(tRef,ru+ds),r1=texture2D(tRef,ru+ds*2.1+vec2(.0,-.006)),r2=texture2D(tRef,ru+ds*.4);vec4 r=(r0*2.+r1+r2)*.25*uMK;
+        mr=clamp(r.a,0.,1.);rf=mix(rf,r.rgb/max(r.a,.05)*.93,clamp(r.a,0.,1.)*.96); }
+      #endif
       #ifdef HI
       vec3 so=toShip(vec3(vW.x-uShip.x,vW.y-uShipD.y*.5,vW.z-uShip.y));so.y-=0.;
       if(dot(so.xz,so.xz)<62500.){
         vec3 R2=reflect(I,normalize(vec3(-s.x*.3,1.,-s.y*.3)));R2.y=abs(R2.y);vec3 sr=toShip(R2);vec2 h=box(so,sr);
+        #ifndef MIRROR
         if(h.y>max(h.x,0.)&&h.x>.0){float y=so.y+sr.y*h.x+uShipD.y*.5+.0;float dk=fract((y-2.4)/2.7);
           vec3 sc=y<2.4?uShipC:mix(vec3(.82,.82,.78),vec3(.2,.22,.24),smoothstep(.12,.2,dk)*smoothstep(.95,.8,dk)*.75);
           sc*=uAmb*.9+uSunC*.22;sc+=uNight*vec3(1.,.72,.38)*step(2.4,y)*.7*smoothstep(.15,.5,dk);
           rf=mix(rf,sc,.9*exp(-h.x/60.));}
+        #endif
         vec2 q=box(so,toShip(uSun));shade=1.-.62*smoothstep(0.,9.,q.y-max(q.x,0.));
       }
       #endif
       vec3 L=uAmb*.9+uSunC*max(uSun.y,.08)*.42*shade;
       float sh=smoothstep(.95,.55,f);
       vec3 body=mix(uDeep,uSilt,.35+sh*.5+(a.b-.4)*.25)*L;
-      vec3 col=mix(body,rf,F*(1.-uWet*.25));
+      body*=1.+clamp(wh*.55,-.3,.45);body=mix(body,(uSilt*1.5+vec3(.05,.08,.07))*L,clamp(wf*.5,0.,.55)); // churned, aerated water
+      #ifdef MIRROR
+      F=mix(F,max(F,.34),mr);
+      #endif
+      vec3 col=mix(body,rf,F*(1.-uWet*.25)*(1.-min(.7,wf*.6)));
       float m=max(dot(R,uSun),0.);
       col+=uSunC*(pow(m,420.)*3.2*(1.-uNight*.55)+pow(m,60.)*.11)*shade*(1.-uCloud*.75);
       // foam: bank lap and white caps
       float fo=smoothstep(.66,.5,f+(c.b-.4)*.22)*.33*smoothstep(.45,.75,c.b+.15*sin(uT*.8+vP.x*.05));
       fo+=smoothstep(.78,1.08,a.b*.55+b.b*.55+c.b*.18)*smoothstep(.45,.95,uChop)*near*.7;
       if(uWet>.05){vec2 q=vP*1.7;vec2 id=floor(q);float k=h21(id),t=fract(uT*1.6+k);float r=length(fract(q)-.5);fo+=smoothstep(.05,.0,abs(r-t*.45))*(1.-t)*uWet*.4*exp(-dist/45.);}
-      col=mix(col,vec3(.86,.85,.78)*(uAmb*.8+uSunC*.3*shade),clamp(fo,0.,.8));
+      { float t=c.b*.55+b.b*.3+texture2D(tN,vP/2.3-vec2(uT*.06,-uT*.04)).b*.35;float w1=min(wf,1.1);fo+=smoothstep(.84-w1*.46,1.08-w1*.22,t)*smoothstep(.04,.3,wf)*.9; }
+      col=mix(col,vec3(.9,.9,.85)*(uAmb*.8+uSunC*.3*shade),clamp(fo,0.,.92));
       // searchlight pool
       if(uLamp.w>0.){vec3 v=vW-uLamp.xyz;float d=length(v);col+=vec3(1.,.93,.75)*uLamp.w*smoothstep(.965,.994,dot(v/d,uLampD))*(.35+.5*c.b)/(1.+d*d*.00004)*(uSilt*2.+.12);}
       gl_FragColor=vec4(fogged(col,I,dist),1.);

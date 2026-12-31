@@ -1,8 +1,8 @@
 import { SHIPS } from './data';
 export interface Own { id: string; hull: number; fuel: number; up: { engine: number; hull: number; cabin: number } }
-export interface Save { v: 1; money: number; rep: number; trips: number; carried: number; at: string; cur: number; fleet: Own[]; stars: Record<string, number>; daily: string; lang: 'bn' | 'en'; q: 'auto' | 'low' | 'med' | 'high'; mute: boolean; seen: boolean }
+export interface Save { v: 1; money: number; rep: number; trips: number; carried: number; at: string; cur: number; fleet: Own[]; stars: Record<string, number>; daily: string; lang: 'bn' | 'en'; q: 'auto' | 'low' | 'med' | 'high'; mute: boolean; avatar: number; seen: boolean }
 export const own = (id: string): Own => ({ id, hull: 100, fuel: 100, up: { engine: 0, hull: 0, cabin: 0 } });
-const fresh = (): Save => ({ v: 1, money: 100000, rep: 3.5, trips: 0, carried: 0, at: 'dhaka', cur: 0, fleet: [own('eagle4')], stars: {}, daily: '', lang: 'bn', q: 'auto', mute: false, seen: false });
+const fresh = (): Save => ({ v: 1, money: 100000, rep: 3.5, trips: 0, carried: 0, at: 'dhaka', cur: 0, fleet: [own('eagle4')], stars: {}, daily: '', lang: 'bn', q: 'auto', mute: false, avatar: 0, seen: false });
 export let S: Save = fresh();
 const KEY = 'nodir-raja';
 export function load() { try { const t = JSON.parse(localStorage.getItem(KEY) || 'null'); if (t && t.v === 1) { S = { ...fresh(), ...t }; S.fleet = S.fleet.filter(f => SHIPS[f.id]); if (!S.fleet.length) S.fleet = [own('eagle4')]; if (!S.fleet[S.cur]) S.cur = 0; } } catch { /* storage may be blocked */ } }

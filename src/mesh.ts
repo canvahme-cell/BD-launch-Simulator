@@ -27,6 +27,7 @@ export class Geo {
       this.quad(B, A, D, E, col); if (r1 > .02) this.tri([x + lean[0], y + h, z + lean[1]], E, D, col);
     }
   }
+  append(g: Geo, smooth = false, u = 0) { if (smooth) g.n = Array.from(g.done(true).attributes.normal.array as Float32Array); if (u) g.u.fill(u); for (const k of ['p', 'n', 'u', 'c'] as const) for (const v of g[k]) this[k].push(v); }
   /** Beam between two points. */
   bar(a: number[], b: number[], r: number, col: string) {
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), s = new THREE.Vector3(0, 1, 0).cross(d); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize().multiplyScalar(r);
