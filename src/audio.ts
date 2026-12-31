@@ -1,0 +1,26 @@
+// All sound is synthesised, so there is nothing to download.
+let ac: AudioContext | null = null, master: GainNode, eng: { o: OscillatorNode; o2: OscillatorNode; g: GainNode; f: BiquadFilterNode }, wat: GainNode, rain: GainNode, noise: AudioBuffer;
+export let muted = false;
+export function start() {
+  if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
+  try { ac = new AudioContext(); } catch { return; }
+  master = ac.createGain(); master.gain.value = muted ? 0 : .8; const cp = ac.createDynamicsCompressor(); master.connect(cp).connect(ac.destination);
+  noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const loop = (type: BiquadFilterType, f: number, q: number) => { const s = ac!.createBufferSource(); s.buffer = noise; s.loop = true; const b = ac!.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ac!.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(master); s.start(); return g; };
+  wat = loop('bandpass', 520, .5); rain = loop('highpass', 2400, .3);
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 130; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(master); o.start(); o2.start(); eng = { o, o2, g, f };
+}
+export function setMute(m: boolean) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : .8, ac.currentTime, .1); }
+export function tick(power: number, kn: number, wet: number, on: boolean) {
+  if (!ac) return; const t = ac.currentTime, r = 26 + power * 26;
+  eng.o.frequency.setTargetAtTime(r, t, .5); eng.o2.frequency.setTargetAtTime(r * 1.51, t, .5); eng.f.frequency.setTargetAtTime(90 + power * 150, t, .4);
+  eng.g.gain.setTargetAtTime(on ? .09 + power * .13 : 0, t, .3); wat.gain.setTargetAtTime(on ? .015 + Math.min(1, kn / 12) * .1 : .012, t, .4); rain.gain.setTargetAtTime(wet * .1, t, .8);
+}
+export function horn(vol = 1, pitch = 1, len = 1.5) {
+  if (!ac || vol < .01) return; const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1300; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2 * vol, t + .12); g.gain.setValueAtTime(.2 * vol, t + len); g.gain.exponentialRampToValueAtTime(.0008, t + len + .7);
+  f.connect(g).connect(master); for (const [h, k] of [[116.5, 1], [146.8, .8], [174.6, .7], [117.6, .8], [233, .3]]) { const o = ac.createOscillator(), a = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(h * pitch * .94, t); o.frequency.linearRampToValueAtTime(h * pitch, t + .2); a.gain.value = k; o.connect(a).connect(f); o.start(t); o.stop(t + len + .8); }
+}
+function burst(type: BiquadFilterType, f0: number, f1: number, vol: number, len: number) { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f).connect(g).connect(master); s.start(t, Math.random() * 2); s.stop(t + len); }
+export const thunder = (d: number) => burst('lowpass', 420, 50, .9 / (1 + d * .5), 3.4);
+export const bump = (v: number) => burst('lowpass', 260, 60, Math.min(1, .3 + v * .12), .6);
+export function ding(up = true) { if (!ac) return; const t = ac.currentTime; (up ? [660, 880, 1175] : [520, 440]).forEach((h, i) => { const o = ac!.createOscillator(), g = ac!.createGain(); o.frequency.value = h; g.gain.setValueAtTime(.0001, t + i * .1); g.gain.linearRampToValueAtTime(.13, t + i * .1 + .02); g.gain.exponentialRampToValueAtTime(.001, t + i * .1 + .45); o.connect(g).connect(master); o.start(t + i * .1); o.stop(t + i * .1 + .5); }); }

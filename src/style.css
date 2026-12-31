@@ -1,0 +1,41 @@
+:root{--red:#c8202f;--sun:#ffb81c;--ink:#fff6df;--deep:#0d2b2b;--pane:#0d2b2be6;--line:#fff6df2e;--teal:#1f8f86;--safe-t:env(safe-area-inset-top,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d2b2b;color:var(--ink);font:500 16px/1.4 "Hind Siliguri",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui{position:fixed;inset:0;pointer-events:none;padding:calc(12px + var(--safe-t)) calc(14px + var(--safe-r)) calc(12px + var(--safe-b)) calc(14px + var(--safe-l))}
+#ui>*{position:absolute}#ui button,#ui .pane,#ui input,#wheel,#tele,.map{pointer-events:auto}
+h1,h2,h3,.big{font-family:"Baloo Da 2",sans-serif;line-height:1.05;margin:0}
+button{font:600 16px/1.15 "Hind Siliguri",sans-serif;color:var(--ink);background:#0d2b2bcc;border:1px solid var(--line);border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;transition:transform .12s,background .15s}
+button:active{transform:scale(.96)}button:hover{background:#174646}button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button.go{background:var(--red);border-color:#ff8d7a55;font:700 21px/1.1 "Baloo Da 2",sans-serif;padding:14px 26px}button.go:hover{background:#df2f3e}button:disabled{opacity:.45;cursor:default}button.on{background:var(--sun);color:#2b1a00}
+svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pane{background:var(--pane);border:1px solid var(--line);border-radius:18px;padding:18px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}.dim{opacity:.76}.sm{font-size:14px}
+/* title */
+#menu{left:calc(5vw + var(--safe-l));bottom:calc(6vh + var(--safe-b));max-width:min(620px,90vw)}#menu h1{font-size:clamp(58px,12vmin,124px);font-weight:800;color:#fff;text-shadow:0 4px 0 var(--red),0 10px 34px #0009}#menu p{margin:6px 0 18px;font-size:clamp(16px,2.6vmin,21px);text-shadow:0 1px 8px #000b;max-width:36ch}
+/* ghat */
+#dock{right:calc(14px + var(--safe-r));top:calc(12px + var(--safe-t));bottom:calc(12px + var(--safe-b));width:min(430px,54vw);display:flex;flex-direction:column;gap:12px}#dock h2{font-size:30px}#dock .list{flex:1;overflow:auto;display:grid;grid-auto-rows:max-content;gap:8px;align-content:start;min-height:0;touch-action:pan-y}
+.item{min-height:62px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;width:100%;background:#fff6df12}.item b{font:700 20px/1.15 "Baloo Da 2"}.item em{font-style:normal;color:var(--sun);font-weight:700;text-align:right}.item span{font-size:14px;opacity:.8}.item.on{background:var(--teal);color:#fff;border-color:#8ff0df}.item.on em{color:#ffe9a8}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;padding:9px 6px;min-height:42px}
+#cash{left:calc(14px + var(--safe-l));top:calc(12px + var(--safe-t));display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:44vw}.chip{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:8px 13px;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}.chip.big{font-size:22px;color:var(--sun)}
+/* hud */
+#radar{left:calc(12px + var(--safe-l));top:calc(12px + var(--safe-t));width:112px;height:112px;border-radius:50%;border:3px solid #fff6dfcc;pointer-events:auto;cursor:pointer;background:#1d4a50}
+#trip{left:calc(134px + var(--safe-l));top:calc(14px + var(--safe-t));text-shadow:0 1px 5px #000c,0 0 2px #000;max-width:min(38vw,330px)}#trip b{font:700 23px/1.1 "Baloo Da 2";display:block}#trip div{font-size:15px;font-weight:600}#trip .bar{height:5px;border-radius:9px;background:#0007;margin:6px 0;overflow:hidden}#trip .bar i{display:block;height:100%;background:var(--sun);width:0}
+#btns{right:calc(12px + var(--safe-r));top:calc(12px + var(--safe-t));display:flex;gap:7px}#btns button{width:46px;height:46px;padding:0;display:grid;place-items:center;font-size:15px}
+#wheel{left:calc(20px + var(--safe-l));bottom:calc(16px + var(--safe-b));width:clamp(120px,36vh,168px);aspect-ratio:1;touch-action:none;cursor:grab}#wheel svg{width:100%;height:100%;filter:drop-shadow(0 3px 8px #0008)}
+#tele{right:calc(14px + var(--safe-r));bottom:calc(14px + var(--safe-b));width:92px;height:min(270px,58vh);display:flex;flex-direction:column;background:var(--pane);border:2px solid #d9b25a;border-radius:16px;overflow:hidden;touch-action:none;cursor:ns-resize}#tele div{flex:1;display:grid;place-items:center;font-weight:700;font-size:15px;border-bottom:1px solid #fff2;color:#fff6dfb5}#tele div:nth-child(n+5){color:#ffb3a3b5}#tele div.on{background:var(--sun);color:#2b1a00;font-size:16px}
+#horn{right:calc(120px + var(--safe-r));bottom:calc(18px + var(--safe-b));width:76px;height:76px;border-radius:50%;background:var(--red);border:3px solid #fff6dfcc;font-weight:700;padding:0;touch-action:none}
+#spd{left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safe-b));text-align:center;text-shadow:0 1px 6px #000c,0 0 2px #000;font-weight:600;white-space:nowrap}#spd b{font:800 38px/1 "Baloo Da 2"}
+#arrow{left:50%;top:calc(74px + var(--safe-t));width:54px;height:54px;margin-left:-27px;filter:drop-shadow(0 2px 5px #0009)}#arrow svg{width:100%;height:100%;stroke:#0d2b2b;stroke-width:1.5;fill:var(--sun)}
+#dockb{left:50%;transform:translateX(-50%);bottom:calc(96px + var(--safe-b))}
+#toast{left:50%;top:calc(31vh);transform:translateX(-50%);background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:11px 20px;font-weight:600;font-size:17px;text-align:center;max-width:min(560px,84vw);transition:opacity .3s;opacity:0;pointer-events:none!important}#toast.show{opacity:1}#toast.bad{background:#7c1520f2}
+#count{left:50%;top:34%;transform:translate(-50%,-50%);font:800 clamp(60px,18vh,130px)/1 "Baloo Da 2";text-shadow:0 5px 0 var(--red),0 8px 30px #000a}
+/* dialogs */
+.veil{inset:0;background:#061616a8;display:grid;place-items:center;pointer-events:auto;padding:14px}.veil .pane{position:relative;width:min(640px,100%);max-height:100%;background:#0d2b2b}.veil h2{font-size:32px;margin-bottom:12px}.veil .pane.wide{width:min(880px,100%)}
+.stars{font-size:52px;letter-spacing:6px;color:var(--sun);line-height:1}.stars i{color:#fff3;font-style:normal}.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}.kv b{font-weight:700}
+.fleet{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.card{background:#fff6df12;border-radius:14px;padding:13px;display:grid;gap:7px;border-left:0}.card b{font:700 21px/1.1 "Baloo Da 2"}.card .hull{height:8px;border-radius:9px}
+.set{display:flex;gap:6px;flex-wrap:wrap}.map{overflow:auto;height:min(70vh,640px);border-radius:12px;touch-action:pan-x pan-y;background:#5496ac}.map canvas{display:block}
+.close{position:sticky;float:right;top:0;z-index:2;width:44px;height:44px;padding:0;display:grid;place-items:center}
+@media(max-height:480px){#dock{width:min(400px,52vw);padding:12px;gap:8px}#dock h2{font-size:24px}#menu h1{font-size:64px}#menu p{margin:2px 0 10px}#radar{width:92px;height:92px}#trip{left:calc(114px + var(--safe-l))}#tele{width:84px;height:min(232px,64vh)}#tele div{font-size:14px}#horn{width:64px;height:64px;right:calc(108px + var(--safe-r))}#arrow{top:calc(58px + var(--safe-t));width:44px;height:44px;margin-left:-22px}#spd b{font-size:30px}#dockb{bottom:calc(74px + var(--safe-b))}}
+@media(max-width:560px){#dock{left:12px;right:12px;top:auto;width:auto;height:62vh}#cash{max-width:94vw}#btns{flex-direction:column}#trip{max-width:44vw}#trip b{font-size:20px}#horn{right:calc(16px + var(--safe-r));bottom:calc(300px + var(--safe-b));width:66px;height:66px}#arrow{top:calc(140px + var(--safe-t))}#toast{width:74vw;top:36vh}#spd{left:calc(20px + var(--safe-l));transform:none;text-align:left;bottom:calc(200px + var(--safe-b))}#menu{bottom:8vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
