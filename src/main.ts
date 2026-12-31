@@ -159,9 +159,12 @@ function garland() {
 const covered = (x: number, z: number) => { const w = geo.N * geo.W.dx, h = geo.N * geo.W.dy; return !geo.loading() && x > geo.win.x + 600 && x < geo.win.x + w - 600 && z > geo.win.z + 600 && z < geo.win.z + h - 600; };
 /** Full crowds are drawn only aboard the launches nearest the camera. */
 function crowds() { const a = [...[...moored.values()].flatMap(e => e.m), ...traffic.list.filter(b => b.ship).map(b => b.ship!)].map(m => ({ m, d: m.visible ? m.position.distanceTo(cam.position) : 1e9 })).sort((p, q) => p.d - q.d); a.forEach((e, i) => { e.m.userData.people.visible = i < tier + 1 && e.d < 260; }); }
-function near() {
-  for (const id in geo.W.ghats) { const [x, z] = geo.W.ghats[id], d = Math.hypot(x - G.x, z - G.z), h = ghats.get(id); if (!h && d < 5200 && covered(x, z)) { const st = lineup(id), g = makeGhat(id, Math.min(0, ...st.map(s => s.a0 - 4)), Math.max(0, ...st.map(s => s.a1 + 4))); g.crowd.count = Math.round(g.crowd.count * (S.eid ? 1 : .5)); ghats.set(id, g); moored.set(id, { st, m: st.flatMap(s => s.ids.map((q, i) => { const c = pool.copy(q.id), p = local(g, q.al, q.out); c.userData.p = p; c.rotation.y = -Math.atan2(-g.nz, -g.nx); void i; c.add(new THREE.Mesh(plankFor(SHIPS[q.id].L, SHIPS[q.id].B), solidMat())); scene.add(reflectable(c)); return c; })) }); scene.add(reflectable(g.grp)); desk(g); } else if (h && d > 7000) { freeGroup(h.grp); ghats.delete(id); moored.get(id)?.m.forEach(m => m.removeFromParent()); moored.delete(id); } }
-  geo.W.bridges.forEach((b, i) => { const d = Math.hypot(b.x - G.x, b.z - G.z), h = spans.get(i); if (!h && d < 7500) { const s = makeBridge(b); spans.set(i, s); scene.add(reflectable(s.grp)); } else if (h && d > 9000) { freeGroup(h.grp); spans.delete(i); } });
+/** Building work spread out, one piece a frame, so that a ghat coming into range never stops the picture. */
+const jobs: (() => void)[] = [];
+function near(now = false) {
+  for (const id in geo.W.ghats) { const [x, z] = geo.W.ghats[id], d = Math.hypot(x - G.x, z - G.z), h = ghats.get(id); if (!h && d < 5200 && covered(x, z)) { if (!now && jobs.length) continue; const st = lineup(id), g = makeGhat(id, Math.min(0, ...st.map(s => s.a0 - 4)), Math.max(0, ...st.map(s => s.a1 + 4))); g.crowd.count = Math.round(g.crowd.count * (S.eid ? 1 : .5)); ghats.set(id, g); const e: { st: typeof st; m: THREE.Group[] } = { st, m: [] }; moored.set(id, e as any); st.forEach(s => s.ids.forEach((q, i) => jobs.push(() => { if (moored.get(id) !== (e as any)) return; const c = pool.copy(q.id), p = local(g, q.al, q.out); c.userData.p = p; c.rotation.y = -Math.atan2(-g.nz, -g.nx); void i; c.add(new THREE.Mesh(plankFor(SHIPS[q.id].L, SHIPS[q.id].B), solidMat())); scene.add(reflectable(c)); e.m.push(c as any); }))); scene.add(reflectable(g.grp)); jobs.push(() => { if (ghats.get(id) === g) desk(g); }); } else if (h && d > 7000) { freeGroup(h.grp); ghats.delete(id); moored.get(id)?.m.forEach(m => m.removeFromParent()); moored.delete(id); } }
+  geo.W.bridges.forEach((b, i) => { const d = Math.hypot(b.x - G.x, b.z - G.z), h = spans.get(i); if (!h && d < 7500 && (now || !jobs.length)) { const s = makeBridge(b); spans.set(i, s); scene.add(reflectable(s.grp)); } else if (h && d > 9000) { freeGroup(h.grp); spans.delete(i); } });
+  if (now) while (jobs.length) jobs.shift()!();
 }
 /** The buildings the company has put up at this ghat. */
 function desk(g: Ghat) { const o = g.grp.userData.desk as THREE.Group | undefined; o?.traverse(q => { (q as THREE.Mesh).geometry?.dispose(); }); o?.removeFromParent(); g.grp.userData.desk = makeDesk(S.ghat[g.id] || 0); g.grp.add(reflectable(g.grp.userData.desk)); }
@@ -177,7 +180,12 @@ function stow() {
 }
 async function place(x: number, z: number, a: number, path: geo.Path | null) {
   G.anchor = false; calls = []; cine = 0; G.spin = G.heel = G.heelV = G.pitch = G.pitchV = 0; touched = new Map(); scrapeT = 0; eng.reset(); rep.clear(); talk = null; talkT = 12; repOff = 0; G.x = x; G.z = z; G.a = a; G.kn = G.rud = G.helm = G.lat = 0; G.tele = 0; G.dockable = false; G.auto = false; G.warp = 1; G.lamp = false; G.la = G.la1 = 0; G.lp = G.lp1 = .085; G.cast = 0; wheelIn = null; G.yaw = 0; G.pit = .2; trail.pts = [];
-  O.set(Math.round(x / 500) * 500, 0, Math.round(z / 500) * 500); await geo.goto(x, z); gov.lock = clockT + 6; props.reset(); props.update(x, z, true); near();
+  O.set(Math.round(x / 500) * 500, 0, Math.round(z / 500) * 500); await geo.goto(x, z);
+  if (path) { // every launch this passage will meet is built before casting off, never on the way
+    const want = new Set<string>(ids()); for (const id in geo.W.ghats) { const [gx, gz] = geo.W.ghats[id], q = path.near(gx, gz), a = path.at(q.s); if (Math.hypot(a.x - gx, a.z - gz) < 5200) for (const s of lineup(id)) for (const k of s.ids) want.add(k.id); }
+    let t = performance.now(); for (const k of want) if (!pool.m.has(k)) { pool.get(k); if (performance.now() - t > 40) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } }
+  }
+  gov.lock = clockT + 6; props.reset(); props.update(x, z, true); near(true);
   traffic.setPath(path); if (path) { G.s = path.near(x, z).s; traffic.fill(G.s, ids(), true); }
 }
 const ids = () => { const t = G.trip, all = STOCK.filter(k => k !== me().id); if (!t || t.kind !== 'trip') return all.slice(0, 7); const d = t.to === 'dhaka' ? t.from : t.to; const r = all.filter(k => SHIPS[k].route === d), s = all.filter(k => SHIPS[k].route !== d); return [...r, ...r, ...s].slice(0, 8); };
@@ -460,24 +468,33 @@ function netTick(dt: number) {
 }
 // ---- quality: effects and detail go first, sharpness last
 let tier = 2, dprK = 1; const cap = Math.min(devicePixelRatio || 1, 2.25);
-const TIERS = [{ r: 1700, n: 200, sh: 0, dpr: 1.5, hi: 0, tr: .55, l: 2, sim: 0, mir: 0 }, { r: 2500, n: 260, sh: 0, dpr: 1.4, hi: 1, tr: .8, l: 3, sim: 192, mir: .33 }, { r: 3000, n: 330, sh: 1024, dpr: 1.75, hi: 1, tr: 1, l: 4, sim: 256, mir: .4 }, { r: 3800, n: 400, sh: 2048, dpr: 2.25, hi: 1, tr: 1, l: 5, sim: 384, mir: .5 }];
+const TIERS = [{ r: 1700, n: 200, sh: 0, dpr: 1.1, hi: 0, tr: .55, l: 2, sim: 0, mir: 0 }, { r: 2500, n: 260, sh: 0, dpr: 1.25, hi: 1, tr: .8, l: 3, sim: 192, mir: .3 }, { r: 3000, n: 330, sh: 1024, dpr: 1.6, hi: 1, tr: 1, l: 4, sim: 256, mir: .4 }, { r: 3800, n: 400, sh: 2048, dpr: 2, hi: 1, tr: 1, l: 5, sim: 384, mir: .5 }];
 function setTier(n: number) {
   tier = clamp(n, 0, 3); const q = TIERS[tier]; props.radius = q.r; lod.crowd = [.4, .65, 1, 1][tier]; props.nearR = q.n; traffic.density = q.tr; traffic.launches = q.l; const wm = water.material as THREE.ShaderMaterial; simW.resize(q.sim); mirror.on = q.mir > 0; for (const [k, v] of [['HI', q.hi], ['SIM', simW.on], ['MIRROR', mirror.on]] as const) if (!!wm.defines[k] !== !!v) { if (v) wm.defines[k] = 1; else delete wm.defines[k]; wm.needsUpdate = true; } U.uTrail.value = simW.on ? .55 : 1;
   if (R.shadowMap.enabled !== !!q.sh) { R.shadowMap.enabled = !!q.sh; scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material; if (m) m.needsUpdate = true; }); } post.set(tier > 1, tier > 2 ? 4 : 2); env.sun.castShadow = !!q.sh; if (q.sh && env.sun.shadow.mapSize.x !== q.sh) { env.sun.shadow.map?.dispose(); env.sun.shadow.map = null; env.sun.shadow.mapSize.set(q.sh, q.sh); } size();
 }
-function setQ() { dprK = 1; gov.lock = clockT + 6; gov.fails = 0; setTier(S.q === 'low' ? 0 : S.q === 'med' ? 1 : S.q === 'high' ? 3 : touch ? 1 : 2); props.reset(); }
+/** What this device settled on last time, so that it never has to stutter its way down again. */
+const QK = 'nodir-raja-q', known = (): { t: number; f: number; k: number } | null => { try { const q = JSON.parse(localStorage.getItem(QK) || 'null'); return q && [0, 1, 2, 3].includes(q.t) && q.f >= 0 && q.k > .5 && q.k <= 1 ? q : null; } catch { return null; } };
+const learn = () => { try { localStorage.setItem(QK, JSON.stringify({ t: tier, f: gov.fails, k: dprK })); } catch { /* learn again next time */ } };
+function setQ() { const k = S.q === 'auto' ? known() : null; dprK = k ? k.k : 1; gov.lock = clockT + 4; gov.fails = k ? k.f : 0; gov.slow = gov.good = gov.at = 0; setTier(S.q === 'low' ? 0 : S.q === 'med' ? 1 : S.q === 'high' ? 3 : k ? k.t : touch ? 0 : 2); props.reset(); }
 function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.max(.7, Math.min(cap, TIERS[tier].dpr) * dprK)); R.setSize(w, h, false); post.size(); if (mirror.on) { const k = R.getPixelRatio() * TIERS[tier].mir; mirror.resize(w * k, h * k); } cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', size);
 { const s = env.sun.shadow, c = s.camera; c.left = c.bottom = -75; c.right = c.top = 75; c.near = 10; c.far = 420; s.bias = -.0006; s.normalBias = .12; }
-const gov = { t: 0, n: 0, slow: 0, good: 0, lock: 0, fails: 0 };
+const gov = { t: 0, n: 0, slow: 0, good: 0, lock: 0, fails: 0, at: 0 };
 function govern(ms: number) {
-  if (ms > 120 || document.hidden || clockT < gov.lock || geo.loading()) { gov.t = gov.n = 0; return; } gov.t += ms; if (++gov.n < 75) return; const a = gov.t / gov.n; gov.t = gov.n = 0; Q.ms = a; if (S.q !== 'auto') return;
-  if (a > 20.5) { gov.good = 0; if (++gov.slow >= 3) { gov.slow = 0; gov.fails++; gov.lock = clockT + 3; if (tier > 0) setTier(tier - 1); else if (a > 24 && dprK > .62) { dprK *= .9; size(); } } } else { gov.slow = 0; if (a < 17.4 && ++gov.good > (gov.fails ? 60 : 14) && gov.fails < 3 && tier < 3) { gov.good = 0; gov.lock = clockT + 3; if (dprK < 1) { dprK = 1; size(); } else setTier(tier + 1); } }
+  if (ms > 500 || document.hidden || clockT < gov.lock || geo.loading()) { gov.t = gov.n = 0; return; } gov.t += Math.min(ms, 120); if (++gov.n < 45 && gov.t < 2200) return; const a = gov.t / gov.n; gov.t = gov.n = 0; Q.ms = a; if (S.q !== 'auto') return;
+  if (a > 20.5) { gov.good = 0; if (++gov.slow < (a > 30 ? 1 : 2)) return; gov.slow = 0; gov.lock = clockT + 1.5;
+    if (tier > 0) { gov.fails++; gov.at = 0; setTier(tier - (a > 40 && tier > 1 ? 2 : 1)); learn(); }
+    else if (dprK > .72) { gov.at ||= a; dprK = Math.max(.7, dprK * .88); if (dprK <= .72 && a > gov.at * .94) { dprK = .9; gov.lock = 1e9; } size(); learn(); } // a phone that holds itself to 30 gains nothing from a softer picture
+  } else { gov.slow = 0; if (a < 17.4 && G.mode !== 'sail' && ++gov.good > 14 && gov.fails < 1 && tier < (touch ? 2 : 3)) { gov.good = 0; gov.lock = clockT + 3; setTier(tier + 1); learn(); } } // finer only in port: the change itself costs a moment
 }
 // ---- main loop
-const Q = { ms: 16, frames: 0 }; let last = 0, slowT = 0, hudT = 0, clockT = 0;
+const Q = { ms: 16, frames: 0 }; let last = 0, pace1 = 16.7, owed = 0, slowT = 0, hudT = 0, clockT = 0;
 function frame(now: number) {
-  requestAnimationFrame(frame); const raw = now - last; last = now; const dt = Math.min(.05, raw / 1000); govern(raw); step(dt); draw(); Q.frames++;
+  requestAnimationFrame(frame); const raw = now - last; last = now; govern(raw);
+  // even steps: the browser's clock jitters by a few ms, and the eye sees that as shaking. What is held back is paid off slowly
+  let ms = raw; if (raw < 60) { pace1 += (raw - pace1) * .1; owed = clamp(owed + raw - pace1, -30, 30); const pay = owed * .08; owed -= pay; ms = Math.max(1, pace1 + pay); } else owed = 0;
+  const dt = Math.min(.05, ms / 1000); step(dt); draw(); Q.frames++;
 }
 const pip = new Pip(R); let pipN = 0;
 const roofed = () => G.mode === 'sail' && [1, 2, 3, 4].includes(G.cam);
@@ -496,7 +513,7 @@ function step(dt: number) {
     G.tw = Math.min(1, G.tw + dt / 10); const b = berthOf(G.trip!.to), k = easeIO(G.tw / .52), k2 = easeIO((G.tw - .44) / .56); G.x = G.from.x + (b.p.x - G.from.x) * k + (b.x - b.p.x) * k2; G.z = G.from.z + (b.p.z - G.from.z) * k + (b.z - b.p.z) * k2; G.a = G.from.a + (berthTo.a - G.from.a) * easeIO(G.tw / .5); G.kn = G.tw < .96 ? 1 + 2.4 * Math.sin(Math.PI * clamp((G.tw - .4) / .6, 0, 1)) : G.kn * .9; if (G.tw >= 1) { G.kn = 0; G.a = b.h; G.heelV += .012; G.pitchV += .012; snd.bump(.6); const t = G.trip!; if (selfBerth) { selfBerth = false; ropes.start(v => { const q = v[0] + v[1]; t.hold = clamp(t.hold + [-10, -4, 2, 6, 12][q], 5, 100); if (q > 3) CO.did('rope').forEach(l => ui.toast(l)); finish(true); }); } else if (!ropes.on) finish(true); } }
   if (geo.follow(G.x, G.z)) props.reset(); const v = G.kn * .514 * GSf(G.kn); if (Math.abs(v) > 2) geo.prefetch(G.x + Math.cos(G.a) * 5200, G.z + Math.sin(G.a) * 5200);
   if (Math.hypot(G.x - O.x, G.z - O.z) > 1500) O.set(Math.round(G.x / 500) * 500, 0, Math.round(G.z / 500) * 500);
-  if ((slowT -= dt) < 0) { slowT = .5; near(); crowds(); weather(); radioTick(.5); hands(); if (run) callTick(.5); hearFriends(); { const e = $('#rep'); if (e) e.hidden = !(repOff > clockT && rep.ok && !rep.on); } G.clR = geo.ray(G.x + Math.cos(G.a) * 60, G.z + Math.sin(G.a) * 60, G.a + 1.2, 260, 15); G.clL = geo.ray(G.x + Math.cos(G.a) * 60, G.z + Math.sin(G.a) * 60, G.a - 1.2, 260, 15); G.clear = Math.min(geo.ray(G.x, G.z, G.a + 1.57, 260, 15), geo.ray(G.x, G.z, G.a - 1.57, 260, 15)); if (traffic.path && G.mode !== 'end') traffic.fill(G.s, G.trip && G.trip.kind !== 'trip' ? [] : ids()); }
+  jobs.shift()?.(); if ((slowT -= dt) < 0) { slowT = .5; near(); crowds(); weather(); radioTick(.5); hands(); if (run) callTick(.5); hearFriends(); { const e = $('#rep'); if (e) e.hidden = !(repOff > clockT && rep.ok && !rep.on); } G.clR = geo.ray(G.x + Math.cos(G.a) * 60, G.z + Math.sin(G.a) * 60, G.a + 1.2, 260, 15); G.clL = geo.ray(G.x + Math.cos(G.a) * 60, G.z + Math.sin(G.a) * 60, G.a - 1.2, 260, 15); G.clear = Math.min(geo.ray(G.x, G.z, G.a + 1.57, 260, 15), geo.ray(G.x, G.z, G.a - 1.57, 260, 15)); if (traffic.path && G.mode !== 'end') traffic.fill(G.s, G.trip && G.trip.kind !== 'trip' ? [] : ids()); }
   flies.update(dt, G.x, G.z, tier > 0 && env.night > .5 && env.cur.rain < .1 && env.wx !== 'fog'); aids.update(run ? dt : 0, G.trip ? G.trip.path : null, G.s, G.trip?.sea || 1, env.night, clockT, traffic.list, traffic.blocked, G.mode === 'sail' && G.cast <= 0 ? { x: G.x, z: G.z, a: G.a, L: ship.L, B: ship.B, kn: G.kn } : undefined, () => { snd.crunch(1.2, 0); G.shake = Math.min(1, G.shake + .12); if (!G.auto) ui.toast(T('বয়ায় ধাক্কা লেগেছে।', 'You have run over a buoy.'), true, 2200); }); stringM.opacity = .25 + .75 * env.night;
   env.update(sdt || dt * .4, cam.position, G.x, G.z); traffic.yield = G.auto; traffic.update(sdt, clockT, { x: G.x, z: G.z, a: G.a, s: G.s, L: ship.L, B: ship.B, kn: G.kn }, run && G.mode !== 'berth');
   { const h = Math.min(dt, .05); const lean = G.mode === 'sail' ? G.rud * Math.min(1, Math.abs(G.kn) / 10) ** 2 * -.05 * (90 / (ship.L + 20)) * (1 + ship.H / 40) : 0, ts = 1.9 / (ship.B * .1), dip = G.mode === 'sail' ? clamp(acc * -.011, -.014, .014) : 0; G.heelV += ((lean - G.heel) * ts * ts * 1.6 - G.heelV * .7) * h; G.heel += G.heelV * h; G.pitchV += ((-dip - G.pitch) * 9 - G.pitchV * 2.2) * h; G.pitch += G.pitchV * h; U.uJolt.value *= Math.exp(-h * 1.6); }

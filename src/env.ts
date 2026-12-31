@@ -90,7 +90,7 @@ export class Env {
     scene.fog = this.fog;
     scene.add(this.sun, this.sun.target, this.hemi);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({
-      uniforms: U as any, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+      uniforms: U as any, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
       vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
       fragmentShader: COMMON + /* glsl */`varying vec3 vD;uniform sampler2D tC;
       float dens(vec2 q){return texture2D(tC,q*.052).r+(texture2D(tC,q*.23+uT*.0006).g-.5)*.2;}
@@ -109,7 +109,7 @@ export class Env {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
-    this.sky.frustumCulled = false; this.sky.renderOrder = -10; scene.add(this.sky);
+    this.sky.frustumCulled = false; this.sky.renderOrder = 3; /* last: only where nothing hides it */ scene.add(this.sky);
     const n = 900, p = new Float32Array(n * 6), e = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); p.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));

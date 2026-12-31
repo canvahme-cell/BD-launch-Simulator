@@ -42,7 +42,15 @@ export function makeWater() {
       float ck=smoothstep(.5-uCloud*.45,1.,texture2D(tN,R.xz/(R.y+.12)*.035).b*1.3);rf=mix(rf,uHor*.8,uCloud*uCloud*.75);rf=mix(rf,uHor*.72,ck*uCloud*.6);
       // reflected tree line and buildings: step along the ray over the land map
       float hit=0.;vec3 bk=vec3(0.);
-      for(int i=0;i<4;i++){float d=float(i*i)*70.+45.;vec4 g=mapAt(vP+R.xz*d);float top=(7.+g.g*6.+g.b*22.)*smoothstep(.47,.33,g.r);float k=smoothstep(top,top*.55,R.y*d)*(1.-hit);bk+=k*mix(vec3(.045,.075,.03),vec3(.2,.17,.15),g.b)*(uAmb*1.1+uSunC*.12);hit+=k;}
+      
+      #ifdef HI
+      #define RS 4
+      #define RD(i) (float(i*i)*70.+45.)
+      #else
+      #define RS 2
+      #define RD(i) (float(i)*230.+70.)
+      #endif
+      for(int i=0;i<RS;i++){float d=RD(i);vec4 g=mapAt(vP+R.xz*d);float top=(7.+g.g*6.+g.b*22.)*smoothstep(.47,.33,g.r);float k=smoothstep(top,top*.55,R.y*d)*(1.-hit);bk+=k*mix(vec3(.045,.075,.03),vec3(.2,.17,.15),g.b)*(uAmb*1.1+uSunC*.12);hit+=k;}
       rf=mix(rf,bk,hit*.85);
       float shade=1.,mr=0.;
       #ifdef MIRROR
@@ -66,7 +74,7 @@ export function makeWater() {
       vec3 L=uAmb*.9+uSunC*max(uSun.y,.08)*.42*shade;
       float sh=smoothstep(.95,.55,f);
       vec3 body=mix(uDeep,uSilt,.35+sh*.5+(a.b-.4)*.25)*L;
-      { float dp=max(0.,(f-.5)*10.),cl=exp(-dp*1.5/max(nv,.25));float bt=texture2D(tN,vP/3.1).b*.5+texture2D(tN,vP/.9).b*.5;vec3 bed=vec3(.36,.29,.18)*(.6+.75*bt)*L;float ca=pow(1.-abs(texture2D(tN,vP/5.3+vec2(uT*.03,uT*.02)+s*.05).b+texture2D(tN,vP/4.1-vec2(uT*.025,-uT*.03)).b-1.),9.);bed+=uSunC*ca*.13*max(uSun.y,0.)*(1.-uCloud*.8);body=mix(body,bed,cl*.8*(1.-min(1.,wf))); } // the bed shows through at the edge, with light playing on it
+      { float dp=max(0.,(f-.5)*10.),cl=exp(-dp*1.5/max(nv,.25))*(1.-min(1.,wf));if(cl>.015){float bt=texture2D(tN,vP/3.1).b*.5+texture2D(tN,vP/.9).b*.5;vec3 bed=vec3(.36,.29,.18)*(.6+.75*bt)*L;float ca=pow(1.-abs(texture2D(tN,vP/5.3+vec2(uT*.03,uT*.02)+s*.05).b+texture2D(tN,vP/4.1-vec2(uT*.025,-uT*.03)).b-1.),9.);bed+=uSunC*ca*.13*max(uSun.y,0.)*(1.-uCloud*.8);body=mix(body,bed,cl*.8); }} // the bed shows through at the edge, with light playing on it
       body*=1.+clamp(wh*.55,-.3,.45);body=mix(body,(uSilt*1.5+vec3(.05,.08,.07))*L,clamp(wf*.5,0.,.55)); // churned, aerated water
       #ifdef MIRROR
       F=mix(F,max(F,.27),mr);
