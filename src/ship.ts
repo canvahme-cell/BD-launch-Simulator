@@ -4,7 +4,8 @@ import { U } from './env';
 import type { Actor } from './people';
 import { rect, type Plan, type Level } from './walk';
 import { SHIPS, GHATS, type Model } from './data';
-const DH = 2.7, D0 = 2.4; // deck height, main deck above water
+import { bowPlan, BOW } from './surf';
+const DH = 2.7; export const D0 = 1.55; // deck height, main deck above water
 let folkMat: THREE.MeshLambertMaterial; let gal: THREE.Material, cab: THREE.MeshLambertMaterial, solid: THREE.Material, lampMat: THREE.PointsMaterial;
 export const nightMats: THREE.MeshLambertMaterial[] = [];
 /** Weathering, plate seams and sky reflection, computed from object position so every model gets it without textures. */
@@ -23,17 +24,11 @@ const GRIME = `{ float side=1.-abs(vON.y);float n1=texture2D(tN,vOP.xz*.045+vOP.
     diffuseColor.rgb*=1.-seam*.3*fade;float rs=smoothstep(.6,.82,st+n2*.16)*smoothstep(3.2,.4,vOP.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.085,.03),rs*.6);
     float wl=vOP.y+(n2-.5)*.5;diffuseColor.rgb=mix(diffuseColor.rgb*.42+vec3(.012,.02,.008),diffuseColor.rgb,smoothstep(.1,.75,wl)); } }`;
 export function shipMaterials() {
-  const g = canvas(1024, 512, (c, w, h) => { c.scale(2, 2); w /= 2; h /= 2; // open gallery: posts, rails, scalloped arch
-    c.clearRect(0, 0, w, h); c.fillStyle = '#fff';
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, 60);
-    for (let i = 1; i >= 0; i--) { c.quadraticCurveTo((i + .97) * 256 - 10, 26, (i + .5) * 256, 24); c.quadraticCurveTo((i + .03) * 256 + 10, 26, i * 256, 64); }
-    c.closePath(); c.fill();
-    c.fillStyle = '#d9e4e4'; for (const x of [0, 256]) c.fillRect(x - 8, 0, 16, h); c.fillRect(w - 8, 0, 8, h);
-    c.fillStyle = '#eef3f2'; for (const y of [158, 184, 210, 236]) c.fillRect(0, y, w, y === 158 ? 11 : 6);
-    for (let x = 32; x < w; x += 32) c.fillRect(x - 2, 160, 5, 96);
-    c.strokeStyle = '#f4f7f5'; c.lineWidth = 3.2; for (let x = 16; x < w; x += 32) { if (x % 256 < 14 || x % 256 > 242) continue; c.beginPath(); c.ellipse(x, 197, 11, 17, 0, 0, 7); c.moveTo(x, 214); c.lineTo(x, 238); c.stroke(); }
-    c.fillStyle = '#c9d2d0'; for (const x of [0, 256, w]) { c.fillRect(x - 13, 0, 26, 10); c.fillRect(x - 11, 120, 22, 7); c.fillRect(x - 11, 246, 22, 10); }
-    c.lineWidth = 12; c.strokeStyle = '#f07a1c'; c.beginPath(); c.arc(384, 200, 24, 0, 7); c.stroke(); c.strokeStyle = '#fff'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(384, 200, 24, i * 1.571 - .22, i * 1.571 + .22); c.stroke(); }
+  const g = canvas(1024, 1024, (c, w, h) => { c.scale(2, 2); w /= 2; h /= 4; // top: white side panels with big round-cornered openings, as on the Barishal launches; bottom: open rail
+    c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out'; for (const x of [0, 256]) { c.beginPath(); c.roundRect(x + 17, 20, 222, 220, 66); c.fill(); } c.globalCompositeOperation = 'source-over';
+    for (const x of [0, 256]) { c.save(); c.beginPath(); c.roundRect(x + 17, 20, 222, 220, 66); c.clip(); c.fillStyle = '#dfe8e6'; for (const y of [150, 172, 194, 216]) c.fillRect(x, y, 256, y === 150 ? 9 : 5); for (let q = 50; q < 250; q += 52) c.fillRect(x + q, 150, 5, 100); c.restore(); c.strokeStyle = '#b9c6c4'; c.lineWidth = 4; c.beginPath(); c.roundRect(x + 17, 20, 222, 220, 66); c.stroke(); }
+    c.lineWidth = 11; c.strokeStyle = '#f07a1c'; c.beginPath(); c.arc(384, 190, 22, 0, 7); c.stroke(); c.strokeStyle = '#fff'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(384, 190, 22, i * 1.571 - .22, i * 1.571 + .22); c.stroke(); }
+    c.fillStyle = '#e6eeec'; for (const y of [272, 330, 388, 446, 496]) c.fillRect(0, y, w, y === 272 ? 26 : 15); for (let x = 0; x < w; x += 128) c.fillRect(x, 262, 13, 250);
   }, true);
   gal = new THREE.MeshLambertMaterial({ map: g, vertexColors: true, alphaTest: .4, side: THREE.DoubleSide, alphaToCoverage: true });
   const win = (lit: boolean) => canvas(2048, 512, (c, w, h) => { c.scale(2, 2); w /= 2; h /= 2;
@@ -82,43 +77,40 @@ export function buildShip(id: string, look?: Partial<Pick<Model, 'hull' | 'trim'
   const soul = (x: number, y: number, z: number, rot: number, kind: number) => { if (kind === 3) { folk(S, x, y, z, rot, kind, rd); return; } folk(F, x, y, z, rot, kind, rd); const n = crowd.length, side = Math.abs(z) > B / 2 - 1; crowd.push({ pose: kind === 2 ? (n % 5 === 3 ? 'eat' : 'sit') : kind === 4 ? 'stand' : side && n % 4 ? 'lean' : 'stand', x, y, z, rot: -rot, look: kind === 1 ? 200 + n * 5 % 60 : kind === 4 ? 80 : n % 3 === 1 ? 200 + n % 7 : n % 3 ? 100 + n % 60 : n % 60, ph: n * .37 % 6 }); };
   const cardX = L * .02, cardZ = B * .2, muriX = L * .15, muriZ = -B * .17;
   const spots: number[][] = [], lamps: number[] = [], lc: number[] = [], lamp = (x: number, y: number, z: number, r = 1, g = .8, b = .5) => { lamps.push(x, y, z); lc.push(r, g, b); };
-  // ---- hull: lofted sections with raked, flared bow
-  const NS = 26, lev = [-1.6, -.1, .35, 1.5, D0 + .75], sec = (y: number, t: number): number[] => {
-    const k = (y + 1.6) / 4.75, xb = -L / 2 + 2.2 - k * 2.2, xf = L / 2 - 6.5 + k * 6.5, x = xb + (xf - xb) * t;
-    const p = 1.7 + k * 1.1, s = Math.max(0, (x - (xf - B * 1.55)) / (B * 1.55)), a = Math.max(0, 1 - (x - xb) / 5);
-    const w = B / 2 * (1 - s ** p) * (1 - a * a * (.32 - .2 * k)) * (.9 + .1 * Math.min(1, k * 2));
-    return [x, y + (k > .7 ? 1.7 * Math.max(0, (t - .8) / .2) ** 1.6 : 0), w];
-  };
-  const hc = ['#6e1f17', '#e9e4d2', m.hull, m.hull];
-  for (let j = 0; j < 4; j++) for (let i = 0; i < NS; i++) {
-    const a = sec(lev[j], i / NS), b = sec(lev[j], (i + 1) / NS), c = sec(lev[j + 1], (i + 1) / NS), d = sec(lev[j + 1], i / NS);
-    HL.quad(a, b, c, d, hc[j]); const f = (q: number[]) => [q[0], q[1], -q[2]]; HL.quad(f(b), f(a), f(d), f(c), hc[j]);
-    if (j === 3) { S.quad([c[0], c[1] + .16, c[2] + .06], [b[0], c[1], c[2]].map((v, q) => q ? v : c[0]) as number[], d, [d[0], d[1] + .16, d[2] + .06], m.trim); }
+  // ---- hull: bluff, almost semicircular bow, low sides and a wide guard just above the water
+  const pale = (q: string) => { const k = new THREE.Color(q); return k.r * .3 + k.g * .55 + k.b * .15 > .55; }, base = pale(m.hull) ? m.trim : m.hull, ink = pale(m.trim) ? base : m.trim, WHITE = '#f6f5ee';
+  const lev = [-1.6, .1, .34, 1, D0], hc = ['#6e1f17', '#ece8da', base, base], sec = (y: number) => bowPlan(L, B, y), rows = lev.map(sec), NS = rows[0].length - 1;
+  for (let j = 0; j < 4; j++) for (let i = 0; i < NS; i++) { const p = (r: number, q: number) => [rows[r][q][0], lev[r], rows[r][q][1]], f = (q: number[]) => [q[0], q[1], -q[2]], a = p(j, i), b = p(j, i + 1), c = p(j + 1, i + 1), d = p(j + 1, i); HL.quad(a, b, c, d, hc[j]); HL.quad(f(b), f(a), f(d), f(c), hc[j]); }
+  S.append(HL, true, 9); const tr0 = new Geo(); for (let j = 0; j < 4; j++) { const a = [...rows[j][0]], b = [...rows[j + 1][0]]; tr0.quad([a[0], lev[j], -a[1]], [a[0], lev[j], a[1]], [b[0], lev[j + 1], b[1]], [b[0], lev[j + 1], -b[1]], hc[j]); } S.append(tr0, false, 9);
+  for (let i = 0; i < NS; i++) { const a = rows[4][i], b = rows[4][i + 1]; S.quad([a[0], D0, a[1]], [b[0], D0, b[1]], [b[0], D0, -b[1]], [a[0], D0, -a[1]], '#77908c'); }
+  const ring = (y: number, grow: number): P2[] => { const o = bowPlan(L, B, y, grow); return [...o, ...o.slice(0, -1).reverse().map(q => [q[0], -q[1]] as P2)]; };
+  S.slab(ring(1, .8), .42, .3, base, base); { const o = ring(1, .84); S.wall(o, .52, .62, WHITE, 1); }
+  for (const s of [1, -1]) for (let x = -L / 2 + 9; x < L / 2 - B * 1.3; x += 9) S.cyl(x, .3, s * (B / 2 + .92), .36, .36, .5, '#1c1c1c', 7);
+  // white bulwark sweeping up round the foredeck, broad rolled rim, the name painted on either bow
+  const i0 = BOW.side - 1, nb = NS - i0, rise = (i: number) => D0 + .12 + 1 * Math.max(0, (i - i0) / nb) ** .7, half = [0, .5, -.22].map(g => bowPlan(L, B, D0, g)), low = bowPlan(L, B, 1, .06);
+  for (const s of [1, -1]) for (let i = i0; i < NS; i++) {
+    const P = (r: P2[], q: number, y: number) => [r[q][0], y, s * r[q][1]], a = i, b = i + 1, q4 = (A: number[], B2: number[], C: number[], D: number[], c: string) => s > 0 ? S.quad(A, B2, C, D, c) : S.quad(B2, A, D, C, c);
+    q4(P(low, a, .98), P(low, b, .98), P(half[1], b, rise(b)), P(half[1], a, rise(a)), WHITE); q4(P(half[1], a, rise(a)), P(half[1], b, rise(b)), P(half[2], b, rise(b) + .04), P(half[2], a, rise(a) + .04), '#ffffff'); q4(P(half[2], b, D0), P(half[2], a, D0), P(half[2], a, rise(a) + .04), P(half[2], b, rise(b) + .04), base);
   }
-  S.append(HL, true, 9); const tr0 = new Geo(); for (let j = 0; j < 4; j++) { const a = sec(lev[j], 0), b = sec(lev[j + 1], 0); tr0.quad([a[0], a[1], -a[2]], a, b, [b[0], b[1], -b[2]], hc[j]); } S.append(tr0, false, 9);
-  for (let i = 0; i < NS; i++) { const a = sec(D0, i / NS), b = sec(D0, (i + 1) / NS); S.quad([a[0], D0, a[2]], [b[0], D0, b[2]], [b[0], D0, -b[2]], [a[0], D0, -a[2]], '#7f7a6c'); }
-  for (const s of [1, -1]) { // tyre fenders and rubbing strake
-    for (let x = -L / 2 + 7; x < L / 2 - B * 1.3; x += 5.4) if (x < -L * .27 || x > L * .05) S.cyl(x, .8, s * (B / 2 + .12), .5, .5, .9, '#1c1c1c', 6);
-    S.box(-B * .35, D0 - .1, s * (B / 2 + .06), L - B * 1.2, .22, .22, '#f3ecd8');
-    S.cyl(L / 2 - 4, D0 + .1, s * 1.6, .28, .28, .8, '#2b2f31', 6); S.cyl(L / 2 - 9, D0 + .1, s * (B / 2 - 1.6), .28, .28, .8, '#2b2f31', 6);
-  }
-  S.box(L / 2 - 5.6, D0 + .5, 0, 1.6, 1, 2, '#3a5a46'); S.bar([L / 2 - 1.2, D0 + 1.6, 0], [L / 2 - .4, D0 + 4.4, 0], .07, '#e8e8e4');
+  for (const s of [1, -1]) { S.cyl(L / 2 - 4.5, D0, s * 1.5, .26, .26, .75, '#2b2f31', 7); S.cyl(L / 2 - 8.5, D0, s * B * .36, .26, .26, .75, '#2b2f31', 7); }
+  S.box(L / 2 - 5.4, D0 + .45, 0, 1.5, .9, 1.7, '#2f7f7a'); S.bar([L / 2 - 2.2, D0, 0], [L / 2 - 1.8, D0 + 3.6, 0], .06, '#e8e8e4');
   // ---- decks
-  const x0 = -L / 2 + .4, f0 = L / 2 - B * .74; let top = D0; const nose = B * .5;
+  const x0 = -L / 2 + .4, f0 = L / 2 - B * .47; let top = D0; const nose = B * .36, back = (d: number) => f0 - d * .55, PIL = id.startsWith('sundarban') ? '#7b3a86' : pale(m.accent) ? base : m.accent;
+  const gw = (o: P2[], y0: number, y1: number, lo: number, hi: number, i0: number, i1: number, closed = true) => { const n = G.u.length; G.wall(o, y0, y1, '#ffffff', 5.2, closed, i0, i1); for (let i = n + 1; i < G.u.length; i += 2) G.u[i] = lo + G.u[i] * (hi - lo); };
+  /** Name boards that follow the round front and turn the corner. row: 0 name, 1 route, 2 English, 3 company */
+  const front = (x: number, grow: number, side: number): P2[] => { const o = outline(x0, x + grow, B + grow * 2, nose + grow).slice(2, 12); return [[x - nose - side, B / 2 + grow], ...o, [x - nose - side, -B / 2 - grow]]; };
+  const band = (o: P2[], y0: number, y1: number, row: number, rep: number) => { const n = T.u.length; T.wall(o, y0, y1, '#ffffff', 1, false, 0, o.length - 1, true); for (let i = n; i < T.u.length; i += 2) { T.u[i] *= rep; T.u[i + 1] = 1 - (row + 1 - T.u[i + 1]) / 4; } };
   for (let d = 0; d < decks; d++) {
-    const y = D0 + d * DH, xf = f0 - Math.max(0, d - 1) * 1.1, o = outline(x0 + (d > 0 ? 0 : .8), xf, B - (d === 0 ? .1 : 0), nose), inn = d === 0 ? outline(-L * .3 - 6, -L * .3 + 8, B * .34, 1.4, 4) : outline(x0 + 4 + d * .6, xf - 3.4, B - 3.1, nose * .72, 7);
-    if (d > 0) S.slab(o, y - .16, .2, '#5f9f9b', m.trim);
-    if (d === 0) G.wall(o, y + .04, y + DH - .16, '#ffffff', 5.2);
-    else { // glazed saloon front, open galleries along the sides
-      G.wall(o, y + .04, y + DH - .16, '#ffffff', 5.2, true, 0, 2); G.wall(o, y + .04, y + DH - .16, '#ffffff', 5.2, true, 11, o.length);
-      S.wall(o, y + .04, y + .95, d % 2 ? '#f6f2e6' : m.trim, 1, true, 2, 11); S.wall(outline(x0 + (d > 0 ? 0 : .8), xf - .12, B - .24, nose - .06), y + .95, y + 1.98, '#15242c', 1, true, 2, 11); S.wall(o, y + 1.98, y + DH - .16, '#f6f2e6', 1, true, 2, 11);
-      for (let i = 3; i < 11; i += 2) lamp(o[i][0] * .995, y + 1.6, o[i][1] * .97);
-      for (let i = 2; i < 12; i++) S.bar([o[i][0], y + .9, o[i][1]], [o[i][0], y + 2, o[i][1]], .08, '#f6f2e6');
-      for (const s of [1, -1]) S.wall([[xf - nose, s * (B / 2 + .02)], [xf - nose - 5, s * (B / 2 + .02)]].slice()[s > 0 ? 'slice' : 'reverse']() as P2[], y + .06, y + 1, m.accent, 1, false);
+    const y = D0 + d * DH, last = d === decks - 1, xf = back(d), o = outline(x0 + (d > 0 ? 0 : .8), xf, B - (d === 0 ? .1 : 0), nose), inn = d === 0 ? outline(-L * .3 - 6, -L * .3 + 8, B * .34, 1.4, 4) : outline(x0 + 4 + d * .6, last ? xf - 13.4 : xf - B * .62, B - 3.1, 1.4, 4);
+    if (d > 0) S.slab(o, y - .16, .2, '#6fb0ab', base);
+    gw(o, y + .04, y + DH - .16, .5, 1, 0, 2); gw(o, y + .04, y + DH - .16, .5, 1, 11, o.length);
+    if (d > 0) { // open balcony round the front: solid name board below, rail above, people behind
+      band(front(xf, .1, 6.5), y - .52, y + .42, d === 1 ? 1 : d === 2 ? 0 : 2, 3); const r = front(xf, .02, 6.5); for (const h of [.6, .82, 1.08]) for (let i = 0; i < r.length - 1; i++) S.bar([r[i][0], y + h, r[i][1]], [r[i + 1][0], y + h, r[i + 1][1]], h > 1 ? .045 : .026, '#e4eeec'); for (const q of r) S.bar([q[0], y, q[1]], [q[0], y + 1.08, q[1]], .035, '#e4eeec');
+      for (let i = 3; i < 11; i += 2) lamp(o[i][0] - .5, y + DH - .4, o[i][1] * .92);
     }
     if (d === 0) { // open main deck: families on mats among their luggage
       const mats = ['#a83a3a', '#2f7f6a', '#c98f2e', '#35609c', '#7a4a86', '#b9a36a'];
-      for (let x = x0 + 7; x < xf - 6; x += 7) for (const s of [1, -1]) { S.cyl(x, y, s * B * .27, .11, .11, DH - .1, '#e6ebe8', 6); }
+      for (let x = x0 + 7; x < xf - 9; x += 7) for (const s of [1, -1]) { S.cyl(x, y, s * B * .27, .11, .11, DH - .1, '#e6ebe8', 6); }
       for (let x = x0 + 4.5; x < xf - 4; x += 2.9) for (const s of [1, -1]) for (const q of [.13, .36]) { if (q < .2 && x > -L * .3 - 7.5 && x < -L * .3 + 9.5) continue; const z = s * B * q; if (rd() < .12 || Math.hypot(x - cardX, z - cardZ) < 2.7 || Math.hypot(x - muriX, z - muriZ) < 2.9) continue; S.box(x, y + .05, z, 2.5, .03, 1.5, mats[rd() * 6 | 0]); const n = 1 + (rd() * 2.6 | 0); if (rd() < .14) soul(x, y + .05, z, rd() < .5 ? 0 : Math.PI, 3); else for (let i = 0; i < n; i++) soul(x - .8 + i * .8, y + .03, z + (rd() - .5) * .5, rd() * 6.28, 2); if (rd() < .5) S.box(x + 1, y + .3, z + s * .45, .6, .45, .4, mats[rd() * 6 | 0], rd()); }
       lanes.push([x0 + 5, xf - 6, y + .04, B * .47 - .25]); for (let x = x0 + 5; x < xf - 3; x += 5.5) { S.bar([x, y + DH - .2, 0], [x, y + DH - .5, 0], .015, '#222'); S.cyl(x, y + DH - .62, 0, .07, .05, .13, '#fff3cf', 6); lamp(x, y + DH - .6, 0, 1, .82, .5); }
       for (let x = x0 + 3; x < xf - 2; x += 2.75) S.box(x, y + DH - .24, 0, .12, .16, B - 1.6, '#cfd6d0');
@@ -128,24 +120,26 @@ export function buildShip(id: string, look?: Partial<Pick<Model, 'hull' | 'trim'
       // jhalmuri seller with his tin, bottles and customers
       S.cyl(muriX, y + .04, muriZ, .3, .34, .5, '#b9bfc2', 10); S.cyl(muriX, y + .54, muriZ, .46, .46, .06, '#8a5a2c', 12); S.cyl(muriX - .05, y + .6, muriZ, .24, .27, .2, '#d5d9da', 10); S.cyl(muriX - .05, y + .78, muriZ, .24, .1, .09, '#e9cf94', 10); for (let i = 0; i < 6; i++) S.cyl(muriX + Math.cos(i) * .37, y + .6, muriZ + Math.sin(i) * .37, .045, .04, .2, ['#b3202a', '#d9a11c', '#2f7a3a', '#6b3a1c', '#d8d2c0', '#c85a1c'][i], 6);
       actors.push({ pose: 'sell', x: muriX + .72, y: y + .04, z: muriZ, rot: Math.PI, look: 101 }); [[-1.05, .35, -.3, 'stand', 2], [-.9, -.75, .6, 'stand', 206], [-2.3, .5, .4, 'eat', 7], [-2.2, -.55, -.2, 'eat', 203], [1.9, 1.1, 2.4, 'eat', 105], [-1.2, 1.5, -1, 'eat', 4]].forEach(([dx, dz, ro, po, lk], i) => actors.push({ pose: po as 'eat', x: muriX + (dx as number), y: y + .05, z: muriZ + (dz as number), rot: ro as number, look: lk as number, ph: i * .31 }));
-    } else { lanes.push([x0 + 6, xf - nose - 2, y + .04, B / 2 - 1.15]); for (let i = 0; i < 4; i++) soul(xf - 1.2 - rd() * 1.4, y + .04, (i / 3 - .5) * B * .45, (rd() - .5) * 1.2, i % 2); }
+    } else { lanes.push([x0 + 6, xf - nose - 2, y + .04, B / 2 - 1.15]); for (let i = 0; i < 13; i++) { const a = (i / 12 - .5) * 2.5 + (rd() - .5) * .12, r = rd() < .72 ? .75 : 1.7; if (last && Math.abs(a) < .95) continue; /* keep the master's view clear */ soul(xf - nose + Math.cos(a) * (nose - r), y + .04, Math.sin(a) * (B / 2 - r), -a + (rd() - .5) * .9, rd() < .3 ? 1 : 0); } if (!last) for (let i = 0; i < 9; i++) soul(xf - nose - 1 - rd() * 3.5, y + .04, (rd() - .5) * B * .7, rd() * 6.28, rd() < .5 ? 2 : rd() < .4 ? 1 : 0); }
     for (const s of [1, -1]) { // stairs at the stern
       for (let i = 0; i < 9; i++) S.box(x0 + 5.2 - i * .42, y + .16 + i * .3, s * B * .2, .44, .1, 1.3, '#7c8a88');
       for (const q of [-.68, .68]) S.bar([x0 + 5.4, y + 1, s * B * .2 + q], [x0 + 1.7, y + DH + .9, s * B * .2 + q], .045, '#e9ecea');
     }
     K.wall(inn, y + .04, y + DH - .16, d === 0 ? '#d9d2c2' : '#ffffff', 9.6);
-    // painted fascia over the arches, name band on the curved front
     const e = outline(x0 - .06, xf + .07, B + .14, nose + .04);
-    S.wall(e, y + DH - .52, y + DH - .14, d % 2 ? m.accent : m.trim, 1);
-    if (d === 1 || (d === 0 && decks < 3)) T.wall(outline(x0, xf + .2, B + .3, nose + .1), y + DH - 1.05 + 1.1, y + DH + .98, '#ffffff', 1, true, 2, 11, true);
+    S.wall(e, y + DH - .4, y + DH - .14, WHITE, 1); S.wall(outline(x0 - .08, xf + .09, B + .18, nose + .05), y + DH - .46, y + DH - .38, pale(m.accent) ? base : m.accent, 1);
     for (let x = x0 + 4; x < xf - 5; x += 2.3) for (const s of [1, -1]) if (d > 0 && rd() < .5) soul(x + rd(), y + .04, s * (B / 2 - .48), (s > 0 ? -1 : 1) * Math.PI / 2 + (rd() - .5) * 1.4, rd() < .4 ? 1 : 0);
     for (let x = x0 + 3; x < xf; x += 7.5) for (const s of [1, -1]) lamp(x, y + DH - .5, s * (B / 2 - .3));
-    top = y + DH; levels.push({ y: y + .04, out: o, cut: [inn] });
+    top = y + DH; levels.push({ y: y + .04, out: d ? o : outline(x0 + .8, L / 2 - 2, B - .5, B * .72), cut: last ? [inn, rect(xf - 8.1, 0, 9, B * .52 + .4)] : [inn] });
     if (d > 0) { for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1; actors.push({ pose: i % 3 === 2 ? 'stand' : 'lean', x: x0 + 9 + i * (xf - x0 - 22) / 5 + rd() * 2, y: y + .04, z: s * (B / 2 - .5), rot: s * Math.PI / 2, look: [2, 201, 106, 204, 8][i] + d }); } for (const s of [1, -1]) { S.box(x0 + 3.5, y + .055, s * B * .2, 3.8, .03, 1.45, '#20282a'); S.bar([x0 + 5.4, y + 1, s * B * .2 - .8], [x0 + 1.8, y + 1, s * B * .2 - .8], .03, '#e9ecea'); S.bar([x0 + 5.4, y + 1, s * B * .2 + .8], [x0 + 1.8, y + 1, s * B * .2 + .8], .03, '#e9ecea'); } }
   }
-  const xf = f0 - Math.max(0, decks - 2) * 1.1, roof = outline(x0, xf + .5, B + .3, nose);
-  S.slab(roof, top - .14, .24, m.roof, m.trim);
-  { const n0 = G.u.length; G.wall(outline(x0 + .25, xf + .1, B - .3, nose), top + .1, top + 1.12, '#ffffff', 5.2); for (let i = n0 + 1; i < G.u.length; i += 2) G.u[i] *= .4; } // roof railing
+  for (let i = 0; i < 9; i++) soul(L / 2 - 4 - rd() * B * .4, D0 + .04, (rd() - .5) * B * .62, rd() * 6.28, i % 3 === 0 ? 2 : i % 3 === 1 ? 1 : 0);
+  const xf = back(decks - 1), roof = outline(x0, xf + .7, B + .3, nose);
+  for (const z of [-.33, -.17, .17, .33]) S.cyl(xf - nose + Math.sqrt(1 - (z * 2) ** 2) * nose - .55, D0, z * B, .17, .17, (decks - 1) * DH - .1, PIL, 9); // tall painted posts
+  S.slab(roof, top - .14, .24, m.roof, base); gw(outline(x0 + .2, xf + .4, B - .1, nose), top + .1, top + 1.15, 0, .5, 0, 14);
+  band(front(xf + .7, .2, 5), top - .5, top + .38, 3, 1); { const o = front(xf + .7, .17, 5); S.wall(o, top - .6, top - .5, base, 1, false); }
+  for (let i = 0; i < 15; i++) { const a = (i / 14 - .5) * 2.7; soul(xf + .4 - nose + Math.cos(a) * (nose - .6), top + .12, Math.sin(a) * (B / 2 - .7), -a + (rd() - .5), i % 4 === 1 ? 1 : 0); } for (let i = 0; i < 22; i++) { const s = i % 2 ? 1 : -1; soul(xf - nose - 1 - rd() * L * .5, top + .12, s * (B / 2 - .55 - rd() * .8), (s > 0 ? -1 : 1) * 1.571 + (rd() - .5) * 1.6, rd() < .25 ? 2 : rd() < .3 ? 1 : 0); }
+  for (const [ax, w, d2] of [[xf - 17, 6.5, B * .6], [xf - 25, 5.5, B * .5]]) if (ax > L * .03 + 9) { S.box(ax, top + 2.35, 0, w, .1, d2, '#7fd0c9'); S.box(ax, top + 2.28, 0, w + .1, .1, d2 + .1, WHITE); for (const s of [1, -1]) for (const q of [-.45, 0, .45]) S.cyl(ax + q * w, top, s * d2 * .46, .05, .05, 2.3, '#dfe8e6', 5); S.box(ax, top + .45, d2 * .2, w * .8, .12, .5, '#a8763a'); S.box(ax, top + .45, -d2 * .2, w * .8, .12, .5, '#a8763a'); }
   for (let x = x0 + 5; x < xf - 9; x += 3.4) S.box(x, top + .115, 0, .09, .03, B - 1, '#6f8f8c');
   for (let i = 0; i < 6; i++) { const x = -L * .1 + i * 1.55, z = -B * .33; S.box(x, top + .5, z, 1.05, .78, .5, '#e6e8e4'); S.cyl(x, top + .38, z + .27, .01, .3, .01, '#4a5254', 8); S.box(x, top + .5, z + .27, .58, .56, .03, '#565f61'); }
   { const px = L * .03; for (let i = 0; i < 4; i++) { S.quad([px + i * 1.9, top + .5, B * .12], [px + i * 1.9 + 1.75, top + .5, B * .12], [px + i * 1.9 + 1.75, top + 1.15, -B * .1], [px + i * 1.9, top + 1.15, -B * .1], '#16264a'); } for (let i = 0; i < 5; i++) S.bar([px + i * 1.9 - .08, top + .5, B * .12], [px + i * 1.9 - .08, top + 1.15, -B * .1], .05, '#cfd6d8'); }
@@ -156,52 +150,48 @@ export function buildShip(id: string, look?: Partial<Pick<Model, 'hull' | 'trim'
   for (let i = 0; i < 7; i++) { const x = x0 + 9 + i * (L * .085); S.box(x, top + .45, (i % 2 ? 1 : -1) * B * .22, 1.5, .7, 1.1, '#d9dedb'); }
   for (const s of [1, -1]) {
     for (let i = 0; i < 4; i++) S.box(x0 + L * (.24 + i * .13), top + .42, s * (B / 2 - .9), 2.6, .62, 1, '#e2632a');
-    const fx = -L * .3; S.box(fx, top + .6, s * B * .17, 3, 1.1, 1.9, '#ecebe4'); S.cyl(fx, top + 1, s * B * .17, .8, .72, 3.1, m.trim, 12); S.cyl(fx, top + 2.4, s * B * .17, .8, .78, .7, '#f4f1e6', 12); S.cyl(fx, top + 4, s * B * .17, .74, .7, .45, '#1b1b1b', 12);
+    const fx = x0 + 6.5, fz = s * B * .36; S.box(fx, top + .4, fz, 2.7, .7, 2, '#dfe6e4'); S.cyl(fx, top + .7, fz, .95, .9, 1.5, WHITE, 14); S.cyl(fx, top + 1.5, fz, .97, .95, .4, m.trim, 14); S.cyl(fx, top + 2.15, fz, .9, .86, .3, '#1b1b1b', 14); S.cyl(fx + .2, top + 2.4, fz, .3, .26, .9, '#4a4d4c', 9);
   }
   S.cyl(-L * .19, top + .1, 0, 1.2, 1.2, 1.5, '#23292b', 12);
   // ---- wheelhouse
-  const wx = xf - 7.6, wh = outline(wx - 4.6, wx + 3.6, B * .52, 2.1, 7, .4), wy = top + .1;
-  S.wall(wh, wy, wy + .95, '#f5f1e4', 1); S.wall(wh, wy + 2.05, wy + 2.5, m.accent, 1);
+  const wx = xf - 7.6, wh = outline(wx - 4.6, wx + 3.6, B * .52, 2.1, 7, .4), wy = D0 + (decks - 1) * DH + .04;
+  S.wall(wh, wy, wy + .95, '#f5f1e4', 1); S.wall(wh, wy + 2.05, wy + 2.56, WHITE, 1); band(outline(wx - 4.6, wx + 3.66, B * .52 + .1, 2.12, 7, .4).slice(3, 9), wy + 2.06, wy + 2.5, 2, 1);
   { const o = outline(wx - 4.5, wx + 3.5, B * .52 - .2, 2, 7, .4); S.wall(o, wy + .95, wy + 2.05, '#e9dfc4', 1, true, o.length - 2, o.length + 1); S.slab(o, wy + .02, .06, '#7a5534');
     S.box(wx + 2.3, wy + .55, 0, .7, 1, B * .3, '#7b4a28'); S.box(wx + 2.15, wy + 1.12, B * .1, .3, .2, .5, '#1d3b36'); S.box(wx + 2.15, wy + 1.12, -B * .1, .3, .2, .5, '#16202a'); // console, and the wheel
     const hub = [wx + 1.55, wy + 1.15, 0]; for (let i = 0; i < 10; i++) { const a = i * .6283, b = a + .6283, p = (q: number, r: number) => [hub[0], hub[1] + Math.sin(q) * r, Math.cos(q) * r]; S.bar(p(a, .5), p(b, .5), .04, '#8a4f22'); if (i < 8) S.bar(p(i * .7854, 0), p(i * .7854, .68), .028, '#c98b4a'); }
     actors.push({ pose: 'steer', x: wx + .95, y: wy + .08, z: 0, rot: 0, look: 80 }); S.cyl(wx - 1.6, wy + .08, B * .1, .3, .3, .5, '#7a4a28', 8); S.box(wx - 3.9, wy + .5, -B * .1, 1, .8, 1.5, '#8a5a34'); S.box(wx - 3.9, wy + .93, -B * .1, .7, .03, 1, '#e9e2c9'); S.box(wx - 4.35, wy + 1.55, B * .1, .04, .5, .7, '#3a6f9a'); soul(wx + .6, wy + .08, B * .2, -.5, 4); soul(wx - 2.2, wy + .08, -B * .14, .6, 0); lamp(wx - .5, wy + 2.2, 0, 1, .85, .6); }
   for (const q of wh) S.bar([q[0], wy + .9, q[1]], [q[0], wy + 2.1, q[1]], .07, '#f5f1e4');
-  S.slab(outline(wx - 5.2, wx + 4.3, B * .52 + 1.2, 2.5, 7, .4), wy + 2.5, .2, '#f3efe2', m.trim);
-  for (const s of [1, -1]) { S.box(wx - .6, wy + 1.2, s * (B * .26 + 1.2), 2.6, .1, 2.2, '#8a9694'); S.bar([wx + .7, wy + 2.2, s * (B * .26 + 2.2)], [wx - 1.9, wy + 2.2, s * (B * .26 + 2.2)], .05, '#eef1ef'); for (const q of [.7, -.6, -1.9]) S.bar([wx + q, wy + 1.2, s * (B * .26 + 2.2)], [wx + q, wy + 2.2, s * (B * .26 + 2.2)], .04, '#eef1ef'); S.box(wx + .4, wy + 1.75, s * (B * .26 + 2.25), .9, .6, .05, s > 0 ? '#1d7a3c' : '#b3202a'); S.cyl(wx + 1.6, wy + 2.7, s * B * .2, .08, .3, .5, '#d9d4c4', 8, [.5, 0]); }
-  const my = wy + 2.7; for (const [ex, ey] of [[x0 + 1, top + 1.3], [L / 2 - .5, D0 + 4.4]]) for (const s of [0]) { const a = [wx - 1.5, my + 5.6, s], b = [ex, ey, s]; for (let i = 0; i < 12; i++) { const p = (t: number) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * 3.1416) * 1.1, 0]; const u = p(i / 12), v = p((i + 1) / 12); S.bar(u, v, .02, '#333'); const c = [[1, .3, .2], [.3, 1, .4], [.35, .55, 1], [1, .85, .3]][i % 4]; if (i) lamp(u[0], u[1] - .12, 0, c[0], c[1], c[2]); } } S.cyl(wx - 1.5, my, 0, .16, .1, 6.2, '#e8e6de', 6); S.bar([wx - 1.5, my + 4, -1.8], [wx - 1.5, my + 4, 1.8], .06, '#e8e6de');
-  S.box(wx - .8, my + 2.6, 0, .35, .3, 2.6, '#f4f4f2'); S.cyl(wx + 2.4, my, 0, .16, .16, .6, '#444', 6); const HD = new Geo(); HD.box(0, 0, 0, .75, .7, .8, '#c9cdc6'); HD.cyl(-.5, -.15, 0, .16, .2, .3, '#888', 6); HD.quad([.39, -.3, -.34], [.39, .3, -.34], [.39, .3, .34], [.39, -.3, .34], '#fffbe6'); for (let i = 0; i < 7; i++) soul(x0 + 6 + rd() * (L * .5), top + .12, (rd() < .5 ? 1 : -1) * B * (.3 + rd() * .1), rd() * 6.28, rd() < .5 ? 2 : 0);
+  for (const s of [1, -1]) { S.box(xf - nose, top + .75, s * (B / 2 + .2), .9, .6, .06, s > 0 ? '#1d7a3c' : '#b3202a'); S.cyl(wx + 4, top + .5, s * B * .16, .08, .3, .5, '#d9d4c4', 8, [.5, 0]); }
+  const my = top + .1; for (const [ex, ey] of [[x0 + 1, top + 1.3], [L / 2 - 1.8, D0 + 3.6]]) for (const s of [0]) { const a = [wx - 1.5, my + 5.6, s], b = [ex, ey, s]; for (let i = 0; i < 12; i++) { const p = (t: number) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * 3.1416) * 1.1, 0]; const u = p(i / 12), v = p((i + 1) / 12); S.bar(u, v, .02, '#333'); const c = [[1, .3, .2], [.3, 1, .4], [.35, .55, 1], [1, .85, .3]][i % 4]; if (i) lamp(u[0], u[1] - .12, 0, c[0], c[1], c[2]); } } S.cyl(wx - 1.5, my, 0, .16, .1, 6.2, '#e8e6de', 6); S.bar([wx - 1.5, my + 4, -1.8], [wx - 1.5, my + 4, 1.8], .06, '#e8e6de');
+  S.box(wx - .8, my + 2.6, 0, .35, .3, 2.6, '#f4f4f2'); S.cyl(xf - 1.6, my, 0, .16, .16, .6, '#444', 6); const HD = new Geo(); HD.box(0, 0, 0, .75, .7, .8, '#c9cdc6'); HD.cyl(-.5, -.15, 0, .16, .2, .3, '#888', 6); HD.quad([.39, -.3, -.34], [.39, .3, -.34], [.39, .3, .34], [.39, -.3, .34], '#fffbe6'); 
   S.box(wx - 1.5 - 1, my + 5.6, 0, 1.9, 1.1, .05, '#0b6b46'); S.box(wx - 1.5 - 1.05, my + 5.6, 0, .62, .62, .07, '#d9242f'); // flag
-  lamp(wx - 1.5, my + 6.3, 0, 1, 1, 1); lamp(wx, wy + 1.8, B * .27, .3, 1, .4); lamp(wx, wy + 1.8, -B * .27, 1, .25, .2); lamp(-L / 2 + .2, top + .6, 0, 1, 1, .9);
-  // ---- signs: roof front board, two side boards
-  const title = 'এম.ভি. ' + (name || m.bn), rt = GHATS[m.route];
-  const t = canvas(1024, 256, (c, w) => {
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = m.trim; c.fillRect(0, 0, w, 132); c.fillStyle = '#ffe7a6'; c.fillRect(0, 5, w, 5); c.fillRect(0, 121, w, 5);
-    let z = 94; do c.font = `800 ${z--}px ${FONT}`; while (c.measureText(title).width > w * .92 && z > 30);
-    c.lineWidth = 9; c.strokeStyle = 'rgba(40,0,0,.5)'; c.strokeText(title, w / 2, 73); c.fillStyle = '#fff'; c.fillText(title, w / 2, 73);
-    c.fillStyle = '#fbf7ea'; c.fillRect(0, 132, w, 124); c.fillStyle = m.accent; c.fillRect(0, 238, w, 18); c.fillStyle = m.hull === '#efeee8' || m.hull === '#ece9df' ? m.trim : m.hull;
-    c.font = `800 66px ${FONT}`; c.fillText(`ঢাকা  ★  ${rt.short}`, w / 2, 190);
-  });
-  // atlas halves: v .5-1 = name, 0-.5 = route. The curved band uses the name half.
-  for (let i = 1; i < T.u.length; i += 2) T.u[i] = .485 + T.u[i] * .515;
-  const board = (a: number[], b: number[], h: number, v0: number, v1: number) => T.quad([a[0], a[1], a[2]], [b[0], b[1], b[2]], [b[0], b[1] + h, b[2]], [a[0], a[1] + h, a[2]], '#ffffff', 0, v0, 1, v1);
-  board([xf - .9, top + .1, B * .26], [xf - .9, top + .1, -B * .26], 1.15, .485, 1);
-  board([-L * .16, D0 + DH * (decks - 1) + .04, B / 2 + .1], [L * .12, D0 + DH * (decks - 1) + .04, B / 2 + .1], 1.02, 0, .485); board([L * .12, D0 + DH * (decks - 1) + .04, -B / 2 - .1], [-L * .16, D0 + DH * (decks - 1) + .04, -B / 2 - .1], 1.02, 0, .485);
-  board([-L * .22, D0 + DH + .04, B / 2 + .11], [L * .16, D0 + DH + .04, B / 2 + .11], 1.05, .485, 1); board([L * .16, D0 + DH + .04, -B / 2 - .11], [-L * .22, D0 + DH + .04, -B / 2 - .11], 1.05, .485, 1);
-  board([-L * .26, .72, B / 2 + .1], [L * .04, .72, B / 2 + .1], 1.42, .485, 1); board([L * .04, .72, -B / 2 - .1], [-L * .26, .72, -B / 2 - .1], 1.42, .485, 1);
-  const sign = new THREE.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: '#fff', emissiveIntensity: 0 }); nightMats.push(sign);
+  lamp(wx - 1.5, my + 6.3, 0, 1, 1, 1); lamp(xf - nose, top + .8, B / 2 + .3, .3, 1, .4); lamp(xf - nose, top + .8, -B / 2 - .3, 1, .25, .2); lamp(-L / 2 + .2, top + .6, 0, 1, 1, .9);
+  // ---- signs: white boards with coloured letters, four rows of one sheet
+  const nm = name || m.bn, rt = GHATS[m.route], C2 = pale(m.accent) || m.accent === ink ? base : m.accent, firm = id.startsWith('sundarban') && !name ? 'সুন্দরবন নেভিগেশন' : 'এম.ভি. ' + nm;
+  const t = canvas(1024, 512, (c, w) => {
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fbfaf4'; c.fillRect(0, 0, w, 512);
+    const line = (r: number, words: [string, string][], px: number, gap = 26, edge = ink) => { c.fillStyle = edge; c.fillRect(0, r * 128, w, 7); c.fillRect(0, r * 128 + 121, w, 7); let z = px, W = 0; do { c.font = `800 ${z--}px ${FONT}`; W = words.reduce((a, q) => a + c.measureText(q[0]).width + gap, -gap); } while (W > w * .93 && z > 24); let x = (w - W) / 2; c.textAlign = 'left'; for (const [q, col] of words) { c.lineWidth = 7; c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.strokeText(q, x, r * 128 + 70); c.lineWidth = 2; c.fillStyle = col; c.fillText(q, x, r * 128 + 70); x += c.measureText(q).width + gap; } };
+    line(0, [['✹', C2], [nm, ink]], 92, 40); line(1, [['ঢাকা', C2], ['✹', '#e0a51a'], [rt.short, ink], ['✹', '#e0a51a']], 92, 34, base); line(2, [[(name || m.en).toUpperCase(), '#1f5fb8']], 92, 20, base); line(3, [['✹', '#1f8f6a'], [firm, ink], ['✹', '#1f8f6a']], 92, 44, base);
+  }, true);
+  const board = (a: number[], b: number[], h: number, row: number) => T.quad(a, b, [b[0], b[1] + h, b[2]], [a[0], a[1] + h, a[2]], '#ffffff', 0, 1 - (row + 1) / 4, 1, 1 - row / 4);
+  { const y1 = D0 + DH; board([x0 - .1, y1 - .55, -B * .36], [x0 - .1, y1 - .55, B * .36], 1.05, 1); if (decks > 2) board([x0 - .1, y1 + DH - .55, -B * .36], [x0 - .1, y1 + DH - .55, B * .36], 1.05, 0);
+    for (let d = 1; d < Math.min(decks, 3); d++) { const y = D0 + d * DH - .5; board([-L * .2, y, B / 2 + .12], [-L * .05, y, B / 2 + .12], 1, d === 1 ? 0 : 1); board([-L * .05, y, -B / 2 - .12], [-L * .2, y, -B / 2 - .12], 1, d === 1 ? 0 : 1); } }
+  for (const s of [1, -1]) { // the name on each bow
+    const a = i0 + 1, b = NS - 3, o = bowPlan(L, B, 1, .11), p = bowPlan(L, B, D0, .55), len = [0]; for (let i = a; i < b; i++) len.push(len[i - a] + Math.hypot(o[i + 1][0] - o[i][0], o[i + 1][1] - o[i][1])); const W = len[len.length - 1];
+    for (let i = a; i < b; i++) { const u0 = len[i - a] / W, u1 = len[i - a + 1] / W, P = (r: P2[], q: number, y: number) => [r[q][0], y, s * r[q][1]], y0 = 1.02, A = P(o, i, y0), E = P(o, i + 1, y0), H1 = P(p, i + 1, rise(i + 1) - .04), H0 = P(p, i, rise(i) - .04); if (s > 0) T.quad(A, E, H1, H0, '#ffffff', u0, .765, u1, .99); else T.quad(E, A, H0, H1, '#ffffff', 1 - u1, .765, 1 - u0, .99); }
+  }
+  const sign = new THREE.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: '#77746a', emissiveIntensity: 0 }); nightMats.push(sign);
   const group = new THREE.Group(), add = (g: Geo, mat: THREE.Material, cast = false) => { const q = new THREE.Mesh(g.done(), mat); q.castShadow = cast; q.receiveShadow = cast; group.add(q); return q; };
   add(S, solid, true); const g1 = add(G, gal); add(K, cab, true); const t1 = add(T, sign);
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3)); pg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
   lampMat.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize=min(gl_PointSize,90.);\n#include <logdepthbuf_vertex>'); };
   const pts = new THREE.Points(pg, lampMat); pts.renderOrder = 5; group.add(pts);
   folkMat ||= (() => { const q = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#4a3018', emissiveIntensity: 0 }); nightMats.push(q); return q; })();
-  const people = add(F, folkMat), head = add(HD, solid); head.position.set(wx + 2.5, my + .85, 0);
-  const cutR = [rect(wx - .6, 0, 9.6, B * .52 + .5), rect(-L * .19, 0, 2.4, 2.4), rect(-L * .16 + 1.8, 0, 2, 2), rect(L * .03 + 3.6, 0, 8, B * .26)]; for (const s of [1, -1]) cutR.push(rect(-L * .3, s * B * .17, 3.2, 2.1));
+  const people = add(F, folkMat), head = add(HD, solid); head.position.set(xf - 1.6, my + .85, 0);
+  const cutR = [rect(-L * .19, 0, 2.4, 2.4), rect(-L * .16 + 1.8, 0, 2, 2), rect(L * .03 + 3.6, 0, 8, B * .26)]; for (const s of [1, -1]) cutR.push(rect(x0 + 6.5, s * B * .36, 3, 2.3));
   levels.push({ y: top + .12, out: roof, cut: cutR });
   const plan: Plan = { levels, stair: { hi: x0 + 5.4, lo: x0 + 1.75, z: B * .2 }, spawn: [0, L * .09, 0] };
-  return { plan, actors, crowd, cabin: new THREE.Vector3(wx - 3.3, wy + 1.85, B * .13), hall: new THREE.Vector3(L * .085, D0 + 1.75, .35), roof: new THREE.Vector3(x0 + 9, top + 2.3, B * .32), people, head, lanes, group, far: [g1, t1], L, B, H: top + 2, spots, lamp: new THREE.Vector3(wx + 2.5, my + .8, 0), bridge: new THREE.Vector3(wx + 4, wy + 2.2, 0), deckCam: new THREE.Vector3(f0 - 6, D0 + DH + 1.7, B / 2 - .5), mats: [sign] };
+  return { plan, actors, crowd, cabin: new THREE.Vector3(wx - 3.3, wy + 1.85, B * .13), hall: new THREE.Vector3(L * .085, D0 + 1.75, .35), roof: new THREE.Vector3(x0 + 9, top + 2.3, B * .32), people, head, lanes, group, far: [g1, t1], L, B, H: top + 2, spots, lamp: new THREE.Vector3(xf - 1.6, my + .8, 0), bridge: new THREE.Vector3(wx + 4, wy + 2.02, 0), deckCam: new THREE.Vector3(f0 - 6, D0 + DH + 1.7, B / 2 - .5), mats: [sign] };
 }
 export function freeShip(s: Ship) { s.group.traverse(o => { if ((o as THREE.Mesh).geometry) (o as THREE.Mesh).geometry.dispose(); }); for (const m of s.mats) { (m as THREE.MeshLambertMaterial).map?.dispose(); m.dispose(); const i = nightMats.indexOf(m as any); if (i >= 0) nightMats.splice(i, 1); } s.group.removeFromParent(); }
 // ---- small craft (instanced)

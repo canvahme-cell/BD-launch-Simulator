@@ -7,7 +7,8 @@ import * as ui from './ui';
 import * as snd from './audio';
 import { Env, O, U, wave, waveTexture, type Wx } from './env';
 import { makeWater, makeLand } from './ground';
-import { shipMaterials, nightLevel, wakeGeo, boats, solidMat, type Ship } from './ship';
+import { shipMaterials, nightLevel, wakeGeo, boats, solidMat, D0, type Ship } from './ship';
+import { Surf } from './surf';
 import { MIR, WakeSim, Mirror, reflectable, type Hull } from './wake';
 import { Fx } from './fx';
 import { Scenery, makeGhat, makeBridge, freeGroup, local, pierList, type Ghat, type Span } from './props';
@@ -44,7 +45,7 @@ const pool = new Pool(), traffic = new Traffic(pool); scene.add(traffic.grp);
 const spot = new THREE.SpotLight('#fff0cc', 0, 420, .17, .5, 1.2); scene.add(spot, spot.target);
 const simW = new WakeSim(R), mirror = new Mirror(R), fx = new Fx(scene); for (const l of [spot, env.sun, env.hemi]) l.layers.enable(1); reflectable(traffic.grp); traffic.wake.layers.disable(1);
 /** Two stepped gangplanks and mooring ropes from the bow to the pontoon. */
-const plankFor = (L: number, B: number) => { const g = new Geo(); for (const s of [1, -1]) { const x0 = L / 2 - 8, x1 = L / 2 + 3.2, z = s * B * .27, n = 9; for (let i = 0; i < n; i++) { const t = (i + .5) / n; g.box(x0 + (x1 - x0) * t, 3.75 - 2 * t, z, (x1 - x0) / n + .06, .14, 1.3, i % 2 ? '#9a6b3e' : '#8a5c33'); } for (const q of [-.62, .62]) { g.bar([x0, 4.75, z + q], [x1, 2.75, z + q], .035, '#d9c08a'); for (let i = 0; i <= 3; i++) { const t = i / 3; g.bar([x0 + (x1 - x0) * t, 3.75 - 2 * t, z + q], [x0 + (x1 - x0) * t, 4.75 - 2 * t, z + q], .03, '#d9c08a'); } } g.bar([L / 2 - 3, 4.4, s * B * .2], [L / 2 + 2.5, 2.1, s * (B * .5 + 5)], .05, '#cdbb8c'); } return g.done(); };
+const plankFor = (L: number, B: number) => { const g = new Geo(); for (const s of [1, -1]) { const x0 = L / 2 - 8, x1 = L / 2 + 3.2, z = s * B * .27, n = 9; for (let i = 0; i < n; i++) { const t = (i + .5) / n; g.box(x0 + (x1 - x0) * t, 2.95 - 1.2 * t, z, (x1 - x0) / n + .06, .14, 1.3, i % 2 ? '#9a6b3e' : '#8a5c33'); } for (const q of [-.62, .62]) { g.bar([x0, 3.95, z + q], [x1, 2.75, z + q], .035, '#d9c08a'); for (let i = 0; i <= 3; i++) { const t = i / 3; g.bar([x0 + (x1 - x0) * t, 2.95 - 1.2 * t, z + q], [x0 + (x1 - x0) * t, 3.95 - 1.2 * t, z + q], .03, '#d9c08a'); } } g.bar([L / 2 - 3, 2.6, s * B * .2], [L / 2 + 2.5, 2.1, s * (B * .5 + 5)], .05, '#cdbb8c'); } return g.done(); };
 let myPlank: THREE.Mesh | null = null;
 let lampTold = false; const beamM = new THREE.ShaderMaterial({ uniforms: { uK: { value: .1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: `varying float vT,vE;void main(){vT=position.x/170.;vec4 m=modelViewMatrix*vec4(position,1.);vE=abs(dot(normalize(normalMatrix*normal),normalize(m.xyz)));gl_Position=projectionMatrix*m;}`, fragmentShader: `uniform float uK;varying float vT,vE;void main(){float a=(1.-vT)*(1.-vT)*smoothstep(0.,.012,vT)*vE*vE*uK;gl_FragColor=vec4(vec3(1.,.94,.78)*a,a);}` });
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(24, .35, 170, 28, 1, true).translate(0, 85, 0).rotateZ(-Math.PI / 2), beamM); beam.frustumCulled = false; beam.renderOrder = 7; beam.visible = false; scene.add(beam);
@@ -78,7 +79,7 @@ function lineup(id: string): Stack[] {
   for (const s of pick) { const { L, B } = SHIPS[s]; for (const k of (id === 'dhaka' ? [st.ids.length % 4 === 3 ? 1 : 0, 0, 1] : [st.ids.length % 2, 1 - st.ids.length % 2])) { if (fail[k] > 1) continue; const sg = k ? 1 : -1, al = edge[k] + sg * (B / 2 + .5), out = 21.4 + L / 2 + (st.ids.length * 7 % 4) * .5; if (id === 'dhaka' && Math.abs(al) > 182) { fail[k] = 9; continue; } const wet = [-1, 0, 1].every(q => [28, 60, 21 + L].every(o => { const p = local(g, al + q * B / 2, o); return geo.water0(p.x, p.z) > .53; })); if (!wet) { fail[k]++; continue; } st.ids.push({ id: s, al, out, flip: false }); edge[k] = al + sg * (B / 2 + .7); st.a0 = Math.min(st.a0, al - B / 2); st.a1 = Math.max(st.a1, al + B / 2); st.lim = Math.max(st.lim, 22 + L); break; } }
   return [st];
 }
-const aids = new Aids(); scene.add(reflectable(aids.grp)); const eng = new Engine(), rep = new Replay(); let photo = false, repOff = 0, sound: number[] = [];
+const surf = new Surf(); scene.add(surf.mesh); const aids = new Aids(); scene.add(reflectable(aids.grp)); const eng = new Engine(), rep = new Replay(); let photo = false, repOff = 0, sound: number[] = [];
 // ---- the player's launch, its crew and its wake
 let cast: Cast, av: Avatar, strollers: { i: number; lane: number[]; s: number; v: number; ph: number }[] = [], trail: Trail;
 /** Passengers strolling the galleries: up and down their own stretch, pausing at the ends. */
@@ -109,7 +110,7 @@ let custom = false, strings: THREE.Points | null = null; const stringM = new THR
 /** Coloured bulbs hung along the rails, for a decorated launch or for Eid. */
 function garland() {
   if (strings) { strings.removeFromParent(); strings.geometry.dispose(); strings = null; } if (!me().paint?.deco && !S.eid) return; const { L, B, H } = ship, p: number[] = [], c: number[] = [], K = [[1, .25, .2], [.3, 1, .4], [.35, .55, 1], [1, .85, .3], [1, .4, .9]];
-  for (let d = 1; 2.4 + d * 2.7 < H + .5; d++) for (const s of [1, -1]) for (let i = 0; i <= 44; i++) { const t = i / 44, k = K[(i + d) % 5]; p.push(-L * .42 + L * .74 * t, 2.4 + d * 2.7 - .35 - Math.abs(Math.sin(t * Math.PI * 9)) * .45, s * (B / 2 + .3)); c.push(...k); }
+  for (let d = 1; D0 + d * 2.7 < H + .5; d++) for (const s of [1, -1]) for (let i = 0; i <= 44; i++) { const t = i / 44, k = K[(i + d) % 5]; p.push(-L * .42 + L * .74 * t, D0 + d * 2.7 - .35 - Math.abs(Math.sin(t * Math.PI * 9)) * .45, s * (B / 2 + .3)); c.push(...k); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); strings = new THREE.Points(g, stringM); strings.renderOrder = 5; ship.group.add(strings);
 }
 // ---- world streaming
@@ -383,7 +384,7 @@ function step(dt: number) {
   env.update(sdt || dt * .4, cam.position, G.x, G.z); traffic.yield = G.auto; traffic.update(sdt, clockT, { x: G.x, z: G.z, a: G.a, s: G.s, L: ship.L, B: ship.B, kn: G.kn }, run && G.mode !== 'berth');
   { const h = Math.min(dt, .05); G.heelV += (-G.heel * 5.5 - G.heelV * .75) * h; G.heel += G.heelV * h; G.pitchV += (-G.pitch * 14 - G.pitchV * 1.5) * h; G.pitch += G.pitchV * h; U.uJolt.value *= Math.exp(-h * 1.6); }
   const c = Math.cos(G.a), s = Math.sin(G.a), L = ship.L, w0 = wave(G.x + c * L * .4, G.z + s * L * .4), w1 = wave(G.x - c * L * .4, G.z - s * L * .4), a = wave(G.x - s * 8, G.z + c * 8), b = wave(G.x + s * 8, G.z - c * 8), g = ship.group;
-  g.position.set(G.x - O.x, (w0 + w1) * .3, G.z - O.z); g.rotation.set((b - a) / 16 * .8 * (G.trip?.roof ? 1.8 : 1 + Math.max(0, (G.trip?.load || 1) - 1) * 2.4) + G.rud * Math.min(1, Math.abs(G.kn) / 10) * -.028 + Math.sin(clockT * .55) * .004 + G.heel, -G.a, (w0 - w1) / (L * .8) * .7 + G.pitch, 'YXZ'); g.updateMatrixWorld();
+  g.position.set(G.x - O.x, (w0 + w1) * .42 - .16 * clamp(Math.abs(G.kn) / 13, 0, 1), G.z - O.z); g.rotation.set((b - a) / 16 * .8 * (G.trip?.roof ? 1.8 : 1 + Math.max(0, (G.trip?.load || 1) - 1) * 2.4) + G.rud * Math.min(1, Math.abs(G.kn) / 10) * -.028 + Math.sin(clockT * .55) * .004 + G.heel, -G.a, (w0 - w1) / (L * .8) * .7 + G.pitch, 'YXZ'); g.updateMatrixWorld();
   for (const e of moored.values()) for (const m of e.m) { const p = m.userData.p; m.position.set(p.x - O.x, Math.sin(clockT * .5 + p.x) * .06, p.z - O.z); m.visible = m.userData.id !== me().id; const f = m.position.distanceTo(cam.position) < [110, 170, 240, 420][tier]; for (const o of m.userData.far) o.visible = f; }
   for (const q of ghats.values()) { q.grp.position.set(q.x - O.x, 0, q.z - O.z); q.crowd.visible = Math.hypot(q.x - G.x, q.z - G.z) < 700; } for (const q of spans.values()) q.grp.position.set(q.b.x - O.x, 0, q.b.z - O.z);
   for (const r of G.trip?.save || []) { r.m.position.set(r.x - O.x, wave(r.x, r.z) - .1, r.z - O.z); r.m.rotation.set(Math.sin(clockT * 1.4 + r.x) * .22, r.x, Math.sin(clockT + r.z) * .12); }
@@ -391,6 +392,7 @@ function step(dt: number) {
   { const wt = run ? Math.min(sdt || dt, dt * 2) : 0; thr += (thrust() - thr) * Math.min(1, wt * 1.5); hulls.length = 0; hulls.push({ key: G, x: G.x, z: G.z, a: G.a, L, B: ship.B, v: Math.abs(G.kn) * .8, thr });
     if (simW.on) { const q = traffic.list.filter(b => b.v > .8 && Math.hypot(b.x - G.x, b.z - G.z) < 190).sort((a, b) => Math.hypot(a.x - G.x, a.z - G.z) - Math.hypot(b.x - G.x, b.z - G.z)); for (const b of q.slice(0, 9)) hulls.push({ key: b, x: b.x, z: b.z, a: b.a, L: b.L, B: b.B, v: b.v, thr: b.v > 2.5 ? .5 : 0 }); if (wt) simW.update(wt, G.x, G.z, hulls); else simW.update(0, G.x, G.z, hulls); }
     fx.update(wt, { x: G.x, z: G.z, a: G.a, kn: G.kn, L, B: ship.B, H: ship.H, thr }, v, env.wind, env.night, innerHeight * R.getPixelRatio() * .5 / Math.tan(cam.fov * .00873), tier > 0); }
+  surf.update([{ x: G.x, z: G.z, a: G.a, L, B: ship.B, k: Math.max(0, G.kn) / 13, thr }, ...traffic.list.filter(b => b.L > 20 && b.v > .8).map(b => ({ x: b.x, z: b.z, a: b.a, L: b.L, B: b.B, k: b.v / (b.id ? 13 : 9), thr: b.v > 2 ? .5 : 0 }))], cam.position);
   bow.setMatrixAt(0, new THREE.Matrix4().compose(tv.set(G.x - O.x, .05, G.z - O.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -G.a, 0)), new THREE.Vector3(L * .92, k, ship.B * 1.35))); bow.instanceMatrix.needsUpdate = true;
   { const near = cam.position.distanceTo(g.position) < 260; cast.mesh.visible = near; if (near) stroll(clockT); walkAvatar(dt, run); }
   if (myPlank) myPlank.visible = G.mode === 'menu' || G.mode === 'dock' || (G.mode === 'sail' && G.cast === 1) || (G.mode === 'end' && G.tw >= 1);
@@ -423,5 +425,5 @@ env.onThunder = snd.thunder; traffic.onHonk = (d, p) => snd.horn(clamp(1 - d / 3
 })().catch(e => { console.error(e); $('#lt').textContent = 'গেম খোলা যায়নি। ইন্টারনেট দেখে পেজটি আবার খুলুন।'; });
 queueMicrotask(() => office.seat({ repaint: () => { takeShip(); }, time: () => env.time, wx: () => weather(true), challenge: id => { challenge(id).catch(failed); }, race: (l, i, g) => { onlineRace(l, i, g).catch(failed); }, coop: (l, r) => { together(l, r).catch(failed); }, km: () => { const p = ui.picked(); return p && p !== S.at ? pathBetween(S.at, p).len / 1000 : 0; }, swap }));
 if (S.tilt && touch) addEventListener('pointerdown', () => { tiltOn(true); }, { once: true });
-(window as any).__g = { eng, rep, aids, tide: () => tide(abs(env.time)), answer, talk: () => talk, startReplay, startPhoto, stopShow, shoot, link: () => link, G, S, env, R, traffic, props, Q, geo, setTier, step, challenge, depart, dockView, cam, scene, draw, simW, mirror, moored, tier: () => tier, setCam, av: () => av, joy, cast: () => cast, wheel: (v: number | null) => { wheelIn = v; } };
+(window as any).__g = { O, ship: () => ship, eng, rep, aids, tide: () => tide(abs(env.time)), answer, talk: () => talk, startReplay, startPhoto, stopShow, shoot, link: () => link, G, S, env, R, traffic, props, Q, geo, setTier, step, challenge, depart, dockView, cam, scene, draw, simW, mirror, moored, tier: () => tier, setCam, av: () => av, joy, cast: () => cast, wheel: (v: number | null) => { wheelIn = v; } };
 void pierList; void south;

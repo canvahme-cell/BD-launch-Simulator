@@ -16,7 +16,7 @@ export class Pool {
 }
 const wm = (o: number) => new THREE.ShaderMaterial({ uniforms: { ...U, uO: { value: o } } as any, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide,
   vertexShader: `varying vec2 vU;varying float vK;varying vec2 vP;uniform vec2 uOff;void main(){vU=uv;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vK=length(instanceMatrix[1].xyz);vP=w.xz+uOff;w.y+=.12;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader: `uniform sampler2D tN;uniform float uT;uniform vec3 uAmb,uSunC;varying vec2 vU;varying float vK;varying vec2 vP;void main(){float n=texture2D(tN,vP/5.+uT*.03).b*.6+texture2D(tN,vP/17.).b*.6;float e=abs(vU.y),t=vU.x;float a=smoothstep(.62,.93,e)*(1.-smoothstep(.93,1.,e))*1.1+(1.-smoothstep(.12,.4,e))*.75*(1.-t);a*=smoothstep(0.,.1,t)*(1.-t)*(1.-t)*smoothstep(.2,.75,n+(1.-t)*.35)*vK;gl_FragColor=vec4(vec3(.9,.9,.84)*(uAmb*.85+uSunC*.3),min(a,.8));
+  fragmentShader: `uniform sampler2D tN;uniform float uT;uniform vec3 uAmb,uSunC;varying vec2 vU;varying float vK;varying vec2 vP;void main(){float n=texture2D(tN,vP/5.+uT*.03).b*.6+texture2D(tN,vP/17.).b*.6;float n3=texture2D(tN,vP/2.2-uT*.05).b,t=vU.x,e=abs(vU.y)+(n-.6)*.22;float a=smoothstep(.6,.86,e)*(1.-smoothstep(.86,1.,e))*smoothstep(.42+t*.25,.72+t*.2,n*.6+n3*.45)*.9*smoothstep(.08,.3,t)+(1.-smoothstep(.12,.4,e))*.75*(1.-t);a*=smoothstep(0.,.1,t)*(1.-t)*(1.-t)*smoothstep(.2,.75,n+(1.-t)*.35)*vK;gl_FragColor=vec4(vec3(.9,.9,.84)*(uAmb*.85+uSunC*.3),min(a,.8));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }` });

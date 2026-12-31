@@ -16,13 +16,13 @@ export class WakeSim {
       vertexShader: `void main(){gl_Position=vec4(position.xy,0.,1.);}`,
       fragmentShader: /* glsl */`precision highp float;uniform sampler2D tP;uniform float uN,uDx,uTm;uniform vec2 uSh;uniform vec4 uB[${MAX}],uC[${MAX}],uM[${MAX}];uniform int uCount;
       float h2(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-      float mask(vec2 l,vec4 c){float w=c.y*(1.-pow(clamp((l.x/c.x-.4)/.6,0.,1.),2.));return smoothstep(uDx,-uDx,abs(l.y)-w)*smoothstep(c.x+uDx,c.x-uDx,abs(l.x));}
+      float mask(vec2 l,vec4 c){float q=clamp((l.x-c.x+c.y*2.1)/(c.y*2.),0.,1.),w=c.y*sqrt(max(0.,1.-q*q));return smoothstep(uDx,-uDx,abs(l.y)-w)*smoothstep(c.x+uDx,c.x-uDx,abs(l.x));}
       void main(){
         vec2 uv=(gl_FragCoord.xy+uSh)/uN;float e=1./uN;vec4 s=texture2D(tP,uv);
         vec4 a=texture2D(tP,uv+vec2(e,0.)),b=texture2D(tP,uv-vec2(e,0.)),c=texture2D(tP,uv+vec2(0.,e)),d=texture2D(tP,uv-vec2(0.,e));
         float av=(a.r+b.r+c.r+d.r)*.25;
         float v=(s.g+(av-s.r)*${(4 * .0052).toFixed(4)}*2.25/(uDx*uDx))*.9965,h=(s.r+v)*.9992;h=mix(h,av,.004);
-        float f=mix(s.b,(a.b+b.b+c.b+d.b)*.25,.03)*.9983;
+        float f=mix(s.b,(a.b+b.b+c.b+d.b)*.25,.03)*.9989;
         vec2 w=gl_FragCoord.xy*uDx;
         for(int i=0;i<${MAX};i++){ if(i>=uCount)break; vec4 B=uB[i],C=uC[i],M=uM[i];vec2 q=w-B.xy;if(dot(q,q)>(C.x+14.)*(C.x+14.))continue;
           vec2 l=vec2(q.x*B.z+q.y*B.w,-q.x*B.w+q.y*B.z),q0=q+M.xy,l0=vec2(q0.x*B.z+q0.y*B.w,-q0.x*B.w+q0.y*B.z);
@@ -30,11 +30,11 @@ export class WakeSim {
           h+=dm*M.z*(.35+.65*sp)*2.3;h*=1.-m1*.1;v*=1.-m1*.1;
           // white water where the bow cuts and along the shoulders
           float edge=mask(l*.93,C)*(1.-mask(l*1.05,C));
-          f+=max(dm,0.)*sp*1.9*smoothstep(0.,.5,l.x/C.x)+edge*sp*sp*.035*smoothstep(-.7,.6,l.x/C.x)*step(.35,h2(floor(w*1.3)+floor(uTm*9.)));
+          f+=max(dm,0.)*sp*1.9*smoothstep(0.,.5,l.x/C.x)+edge*sp*sp*.06*smoothstep(-.7,.6,l.x/C.x)*step(.35,h2(floor(w*1.3)+floor(uTm*9.)));
           // propellers: two boiling jets thrown aft (ahead when going astern)
           vec2 p=vec2(l.x+C.x+1.5+4.*C.w,abs(l.y)-C.y*.42);float j=exp(-dot(p*vec2(.24,.5),p*vec2(.24,.5)))*abs(C.w);
           float n=h2(floor(w/uDx)+floor(uTm*22.)*7.13)-.5;
-          h+=n*j*.12*M.z;v+=j*.006*M.z*sin(uTm*17.+l.y*2.);f+=j*(.10+.12*n);
+          h+=n*j*.12*M.z;v+=j*.006*M.z*sin(uTm*17.+l.y*2.);f+=j*(.17+.16*n);
           f*=1.-m1*.2; }
         vec2 k=smoothstep(vec2(0.),vec2(.07),uv)*smoothstep(vec2(0.),vec2(.07),1.-uv);float g=k.x*k.y;
         gl_FragColor=vec4(clamp(h,-2.5,2.5)*mix(.9,1.,g),clamp(v,-1.,1.)*mix(.9,1.,g),clamp(f,0.,1.6)*mix(.96,1.,g),1.);
