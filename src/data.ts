@@ -18,7 +18,7 @@ export const GHATS: Record<string, Place> = {
   ...SOUTH, ...HALTS,
 };
 /** Hull and superstructure: launches share one builder and differ by `look`; the others have shapes of their own. */
-export type Form = 'launch' | 'steamer' | 'cat' | 'cargo' | 'mini';
+export type Form = 'launch' | 'steamer' | 'cat' | 'cargo' | 'mini' | 'ferry';
 export interface Model { form?: Form; look?: number; pre?: [string, string]; own?: string; bn: string; en: string; route: string; src: 'news' | 'known' | 'photo' | 'type' | 'mine'; L: number; B: number; decks: number; kn: number; cap: number; cabin: number; price: number; hull: string; trim: string; roof: string; accent: string }
 const m = (bn: string, en: string, route: string, src: Model['src'], L: number, B: number, decks: number, kn: number, cap: number, cabin: number, price: number, hull: string, trim: string, accent: string, roof = '#5fb3c4'): Model => ({ bn, en, route, src, L, B, decks, kn, cap, cabin, price, hull, trim, accent, roof });
 export const SHIPS: Record<string, Model> = {
@@ -50,12 +50,13 @@ export const SHIPS: Record<string, Model> = {
   greenline3: { ...m('গ্রিন লাইন-৩', 'Green Line-3', 'barishal', 'known', 44, 11.5, 2, 21, 620, 0, 5200000, '#f2f5f2', '#1f8a4a', '#1f8a4a', '#e8efe9'), form: 'cat' },
   minil: { ...m('ছোট লঞ্চ', 'Small launch', 'munshiganj', 'type', 34, 7.2, 2, 10, 170, 0, 160000, '#2f7f5a', '#c8202f', '#f2b01e', '#8fb8a8'), form: 'mini', pre: ['এম.এল. ', 'ML '] },
   sandy: { ...m('বালুবাহী জাহাজ', 'Sand carrier', 'munshiganj', 'type', 62, 11, 1, 8.5, 0, 0, 900000, '#7a2a1f', '#1f4f9c', '#e3a51a', '#2c6fae'), form: 'cargo' },
+  roro: { ...m('রো-রো ফেরি', 'Ro-ro ferry', 'chandpur', 'type', 44, 12.6, 1, 9.5, 0, 0, 0, '#22507a', '#c8202f', '#e3a51a', '#dfe4e0'), form: 'ferry', pre: ['ফেরি ', 'Ferry '] },
   sundarban16: m('সুন্দরবন-১৬', 'Sundarban-16', 'barishal', 'news', 96, 15, 4, 13.6, 1300, 240, 4400000, '#1f9298', '#c9202b', '#5a3a9a', '#55c0c6'),
 };
 /** Which of the five launch looks each name wears: 0 classic, 1 open rails and tall funnels, 2 glass front and roof sign, 3 one broad funnel, 4 two-tone hull and arched canopy. */
 const LOOK: Record<string, number> = { jahid8: 1, pubali6: 4, jamal8: 3, sonartori: 1, rafraf7: 4, bogdadia7: 3, yad1: 1, tipu6: 4, karnaphuli13: 3, farhan4: 2, tasrif: 1, kuakata2: 4, surovi7: 1, adventure9: 2, parabat12: 3, prince10: 4, kirtankhola10: 2, manami: 2, parabat18: 3 }; for (const k in LOOK) SHIPS[k].look = LOOK[k];
 /** Names met on the river and at the quays: everything but the player's own designs and the sand carrier. */
-export const STOCK = Object.keys(SHIPS).filter(k => SHIPS[k].form !== 'cargo');
+export const STOCK = Object.keys(SHIPS).filter(k => SHIPS[k].form !== 'cargo' && SHIPS[k].form !== 'ferry');
 export const mv = (m: Model): [string, string] => [(m.pre?.[0] || 'এম.ভি. ') + m.bn, (m.pre?.[1] || 'MV ') + m.en];
 /** A launch drawn by the player joins the list; others who meet her see the nearest real one. */
 export const enlist = (id: string, q: Model) => { SHIPS[id] = q; }; export const stock = (id: string) => SHIPS[id]?.own || id;

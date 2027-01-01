@@ -1,4 +1,5 @@
 import { S } from './save';
+import { which, YEAR } from './season';
 import type { Wx } from './env';
 const TAU = Math.PI * 2, PER = 12.42, cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Hours since the save began (or real hours, on the real clock): tide and weather both hang on it. */
@@ -11,10 +12,10 @@ export const south = (z: number) => cl((z - 12000) / 160000);
 export const lift = (h: number, z: number) => tide(h).level * (.03 + .055 * south(z));
 export const metres = (h: number, z: number) => tide(h).level * (.3 + 1.1 * south(z));
 /** Current in knots, positive towards the sea. The river's own flow, less the flood tide. */
-export const stream = (h: number, z: number) => .7 - tide(h).rise * (.6 + 1.5 * south(z));
+export const stream = (h: number, z: number) => .7 + YEAR[which()].flow - tide(h).rise * (.6 + 1.5 * south(z));
 // ---- weather by the clock
 const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 /** Weather of the two-hour block that holds this hour. */
-export function forecast(h: number): Wx { const k = Math.floor(h / 2), v = hash(Math.floor(k / 2)) * .72 + hash(k * 3.7) * .28, hr = (h % 24 + 24) % 24; return v < .5 ? 'clear' : v < .66 ? 'cloudy' : v < .79 ? (hr < 8 || hr > 21 ? 'fog' : 'cloudy') : v < .87 ? 'rain' : 'storm'; }
+export function forecast(h: number): Wx { const k = Math.floor(h / 2), v = hash(Math.floor(k / 2)) * .72 + hash(k * 3.7) * .28, hr = (h % 24 + 24) % 24; const se = which(); if (se === 'winter') return v < .56 ? 'clear' : v < .66 ? 'cloudy' : v < .9 ? (hr < 9 || hr > 20 ? 'fog' : 'clear') : 'rain'; if (se === 'rains') return v < .36 ? 'clear' : v < .6 ? 'cloudy' : v < .92 ? 'rain' : 'storm'; return v < .5 ? 'clear' : v < .66 ? 'cloudy' : v < .79 ? (hr < 8 || hr > 21 ? 'fog' : 'cloudy') : v < .87 ? 'rain' : 'storm'; }
 /** Warning signal for the coming hours, as the port hoists it. */
 export const signal = (h: number) => { const w = [0, 2, 4].map(d => forecast(h + d)); return w.includes('storm') ? 3 : w.includes('rain') ? 2 : 0; };

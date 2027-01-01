@@ -122,6 +122,7 @@ export function makeLand() {
         vec3 E=vW-cameraPosition;float dist=length(E);
         vec2 q=mat2(.94,.34,-.34,.94)*vP/vec2(58.,37.);vec2 id=floor(q);vec2 e=abs(fract(q)-.5);float k=h21(id);
         vec3 crop=k<.4?vec3(.17,.27,.05):k<.62?vec3(.25,.31,.08):k<.8?vec3(.36,.33,.12):k<.92?vec3(.11,.2,.05):vec3(.3,.22,.13);
+        if(uSeas<0.)crop=mix(crop,k<.3?vec3(.15,.25,.06):k<.52?vec3(.33,.28,.14):k<.68?vec3(.4,.35,.05):k<.85?vec3(.3,.25,.13):vec3(.2,.27,.07),-uSeas); else crop=mix(crop,k<.7?vec3(.1,.27,.045):vec3(.14,.3,.06),uSeas*.85); // mustard and stubble, or young paddy
         crop=mix(crop,vec3(.13,.17,.05),smoothstep(.44,.49,max(e.x,e.y))*exp(-dist/900.));
         vec3 c=mix(crop,vec3(.085,.14,.035),smoothstep(.15,.7,m.g+(n-.5)*.4));
         c=mix(c,vec3(.3,.26,.21),smoothstep(.2,.8,m.b+(n-.5)*.3));

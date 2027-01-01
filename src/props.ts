@@ -167,7 +167,7 @@ export class Scenery {
   }
 }
 // ---- ghats
-export interface Ghat { id: string; x: number; z: number; nx: number; nz: number; grp: THREE.Group; crowd: THREE.InstancedMesh; len: number; lo: number; hi: number }
+export interface Ghat { id: string; x: number; z: number; nx: number; nz: number; grp: THREE.Group; crowd: THREE.InstancedMesh; len: number; lo: number; hi: number; way?: { x: number[]; w: number; top: number; land: number; z0: number; z1: number; zl: number } }
 /** Local point (along quay, up, out over the river) to world. */
 export const local = (g: { x: number; z: number; nx: number; nz: number }, a: number, out: number) => ({ x: g.x + g.nz * a + g.nx * out, z: g.z - g.nx * a + g.nz * out });
 export function board(text: string, sub: string, bg: string) {
@@ -244,7 +244,7 @@ export function makeGhat(id: string, lo = 0, hi = 0): Ghat {
   const n = [0, 100, 180, 380][big], cr = new THREE.InstancedMesh(person(), crowdMat(), n), r = rng(x | 0), M = new THREE.Matrix4(), c = new THREE.Color(); cr.onBeforeRender = () => { cr.count = Math.round(n * lod.crowd); };
   for (let i = 0; i < n; i++) { const q = r() < .65, a = (r() - .5) * half * 1.9; M.makeRotationY(r() * 6.28).setPosition(a, q ? 1.55 : 2.05, q ? 8 + r() * 11 : -21 + r() * 9); cr.setMatrixAt(i, M); cr.setColorAt(i, c.setHSL(r(), .55, .3 + r() * .4)); }
   grp.add(cr); grp.rotation.y = Math.atan2(nx, nz);
-  return { id, x, z, nx, nz, grp, crowd: cr, len: half, lo: from, hi: to + 0 };
+  const gang: number[] = []; for (let a = from; a < to - 1; a += 38) gang.push(a + 19); return { id, x, z, nx, nz, grp, crowd: cr, len: half, lo: from, hi: to + 0, way: { x: gang, w: 5, top: 1.55, land: 2.05, z0: -13, z1: 6.5, zl: -15 } };
 }
 export function freeGroup(o: THREE.Object3D) { o.traverse(q => { const m = q as THREE.Mesh; if (m.geometry) m.geometry.dispose(); const mt = m.material as any; if (mt && mt !== solidMat()) { mt.map && mt.map !== glow() && mt.map.dispose(); const i = nightMats.indexOf(mt); if (i >= 0) nightMats.splice(i, 1); mt.dispose(); } }); o.removeFromParent(); }
 // ---- bridges, at surveyed positions

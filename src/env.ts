@@ -10,12 +10,12 @@ export const U = {
   uNight: { value: 0 }, uCloud: { value: .3 }, uChop: { value: .3 }, uAmp: { value: .2 }, uWet: { value: 0 }, uFlash: { value: 0 },
   uTrail: { value: 1 }, uTide: { value: 0 }, uJolt: { value: 0 }, uSilt: { value: C('#6b6a48') }, uDeep: { value: C('#2f3d32') },
   uShip: { value: new THREE.Vector4() }, uShipD: { value: new THREE.Vector3(40, 6, 14) }, uShipC: { value: C('#1d6fae') },
-  uLamp: { value: new THREE.Vector4() }, uLampD: { value: new THREE.Vector3(1, 0, 0) }, tN: { value: null as THREE.Texture | null }, tC: { value: null as THREE.Texture | null }, uMist: { value: 0 },
+  uLamp: { value: new THREE.Vector4() }, uLampD: { value: new THREE.Vector3(1, 0, 0) }, tN: { value: null as THREE.Texture | null }, uSq: { value: new THREE.Vector4(-.72, -.69, 0, 0) }, tC: { value: null as THREE.Texture | null }, uMist: { value: 0 }, uSeas: { value: 0 },
 };
 export const COMMON = /* glsl */`
 uniform sampler2D tMap,tN; uniform float uMist; uniform vec4 uMap; uniform vec2 uOff; uniform float uT,uFog,uNight,uCloud,uChop,uAmp,uWet,uFlash;
 uniform vec3 uSun,uSunC,uAmb,uZen,uHor,uGlow,uSilt,uDeep;
-uniform float uTide;
+uniform float uTide,uSeas;
 uniform sampler2D tFin;uniform vec4 uFin;uniform float uFlood;float gRoad=0.;
 vec4 mapLo(vec2 w){vec4 m=texture2D(tMap,w*uMap.zw);m.r+=uTide+uFlood*(.06+m.a*.5);return m;}
 vec4 mapAt(vec2 w){vec4 m=texture2D(tMap,w*uMap.zw);vec2 q=(w+uFin.xy)*uFin.zw,e=min(q,1.-q);float k=smoothstep(0.,.04,min(e.x,e.y));if(k>0.){vec4 f=texture2D(tFin,q);k*=smoothstep(.02,.25,f.g);m.r=mix(m.r,f.r,k);gRoad=smoothstep(.42,.72,f.g)*k;}m.r+=uTide+uFlood*(.06+m.a*.5);return m;}
@@ -94,7 +94,7 @@ export class Env {
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({
       uniforms: U as any, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
       vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
-      fragmentShader: COMMON + /* glsl */`varying vec3 vD;uniform sampler2D tC;
+      fragmentShader: COMMON + /* glsl */`varying vec3 vD;uniform sampler2D tC;uniform vec4 uSq;
       float dens(vec2 q){return texture2D(tC,q*.052).r+(texture2D(tC,q*.23+uT*.0006).g-.5)*.2;}
       void main(){ vec3 d=normalize(vD); vec3 c=skyBase(d); float m=max(dot(d,uSun),0.);
         float vis=1.-smoothstep(.0,.0006,uFog-.0006);
@@ -107,6 +107,8 @@ export class Env {
             float T=exp(-o*(3.2+uCloud*2.5)); vec3 dark=mix(uZen*.55+uHor*.42,uHor*.62,uCloud); vec3 lit=dark+uSunC*T*(.3+.1*(1.-uCloud))*(1.-uCloud*.55)*(1.-uNight*.4);
             lit+=(uGlow*.8+uSunC*.14)*pow(m,6.)*(1.-smoothstep(0.,.5,k-.2))*(1.-uCloud*.6); lit+=uFlash*vec3(.8,.85,1.)*(.4+T); c=mix(c,lit,k*mix(.93,.98,uCloud)*smoothstep(0.,.16,d.y+.05)); }
           float ci=smoothstep(.45,.95,texture2D(tC,q*vec2(.02,.075)+.37).b*.7+texture2D(tC,q*vec2(.06,.2)).g*.4)*(1.-uCloud)*(1.-k)*.32*smoothstep(.02,.25,d.y);c=mix(c,uHor+uSunC*.1,ci); }
+        if(uSq.z>.005){ vec2 h=normalize(d.xz+1e-5); float a=dot(h,uSq.xy),n=texture2D(tC,vec2(atan(d.z,d.x)*.55+uT*.0015,d.y*.9+.13)).r; float top=uSq.z*(.06+.62*smoothstep(-.35+.9*(1.-uSq.z),.95,a))+(n-.5)*.16; float w=smoothstep(top+.035,top-.05,d.y)*smoothstep(-.02,.02,d.y)*smoothstep(0.,.12,uSq.z); // the wall of cloud climbs out of the north-west
+          vec3 dk=mix(uHor*.11+vec3(.008,.013,.022),uHor*.55,exp(-max(d.y,0.)*20.)*.75); dk*=.8+.5*n; dk+=uFlash*vec3(.7,.75,1.)*(.25+n*.6); c=mix(c,dk,w*.96); c+=uHor*.35*smoothstep(.05,0.,abs(d.y-top))*w*(1.-uSq.z)*.7; }
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -123,10 +125,15 @@ export class Env {
       }` }));
     this.rain.frustumCulled = false; this.rain.visible = false; scene.add(this.rain);
   }
-  setWx(w: Wx, now = false) { this.wx = w; if (now) this.cur = { ...WX[w] }; }
+  /** A nor'wester on its way: seconds until it breaks, and how far its cloud has climbed. */
+  brew = 0; wall = 0; private brew0 = 48; gust = 0; readonly wd = { x: .78, z: .62 };
+  gather(s = 48) { this.brew = this.brew0 = s; }
+  setWx(w: Wx, now = false) { this.wx = w; this.brew = 0; if (now) { this.cur = { ...WX[w] }; this.wall = w === 'storm' ? 1 : 0; } }
   update(dt: number, cam: THREE.Vector3, wx: number, wz: number) {
     const t = WX[this.wx], c = this.cur as any, k = 1 - Math.exp(-dt / 7);
-    for (const i in t) c[i] += ((t as any)[i] - c[i]) * k;
+    for (const i in t) c[i] += ((t as any)[i] - c[i]) * k; if (this.brew > 0) { this.brew = Math.max(.001, this.brew - dt); const q = 1 - this.brew / this.brew0; c.wind += ((q < .6 ? .04 : .25 + (q - .6) * 1.9) - c.wind) * k * 3; c.dark += ((1 - q * .45) - c.dark) * k * 2; c.sun += ((1 - q * .85) * .8 - c.sun) * k * 2; c.chop += ((q < .6 ? .12 : .5) - c.chop) * k * 2; if (q > .35) { this.next -= dt; if (this.next < 0) { this.next = 5 + Math.random() * 6; this.flash = .55; this.boom.push(2.6 - q); } } }
+    this.wall += ((this.brew > 0 ? 1 - this.brew / this.brew0 : this.wx === 'storm' ? 1 : 0) - this.wall) * Math.min(1, dt * (this.brew > 0 ? 2 : .12)); U.uSq.value.z = this.wall < .004 ? 0 : this.wall * (1 - .0 * c.cloud);
+    this.gust = this.wx === 'storm' ? Math.max(0, texSin(U.uT.value)) : this.brew > 0 && this.brew < this.brew0 * .35 ? .5 * Math.max(0, texSin(U.uT.value)) : 0;
     this.wind = c.wind;
     const ha = (this.time - 6) / 12 * Math.PI, alt = Math.sin(ha) * .92, az = Math.cos(ha); // sunrise east, sunset west
     let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].a < alt) i++;
@@ -155,12 +162,14 @@ export class Env {
     // water colour: black city water -> silt -> greener near the sea
     const city = THREE.MathUtils.clamp(1 - (wz - 16000) / 14000, 0, 1), sea = THREE.MathUtils.clamp((wz - 165000) / 30000, 0, 1);
     U.uSilt.value.set('#8a7a52').lerp(q.set('#4b4f3c'), city).lerp(q.set('#4f8279'), sea); U.uDeep.value.set('#4e4a33').lerp(q.set('#23281f'), city).lerp(q.set('#1d5257'), sea);
+    { const w = U.uSeas.value, dry = Math.max(0, -w) * (1 - city), wet = Math.max(0, w) * (1 - sea); U.uSilt.value.lerp(q.set('#6d7a62'), dry * .4).lerp(q.set('#94764a'), wet * .55); U.uDeep.value.lerp(q.set('#3c4a40'), dry * .4).lerp(q.set('#5a4428'), wet * .55); } // clear green in winter, loaded with silt in the flood
     U.uT.value = (U.uT.value + dt) % 3600;
     U.uTide.value = geo.tide; U.uFlood.value = geo.flood; U.uFin.value.set(geo.win.x - geo.fwin.x, geo.win.z - geo.fwin.z, 3 / (geo.NF * geo.W.dx), 3 / (geo.NF * geo.W.dy)); U.uOff.value.set(O.x - geo.win.x, O.z - geo.win.z); U.uMap.value.set(0, 0, 1 / (geo.N * geo.W.dx), 1 / (geo.N * geo.W.dy));
     this.sky.position.copy(cam);
     this.rain.visible = c.rain > .03; const ru = (this.rain.material as THREE.ShaderMaterial).uniforms; ru.uR.value = c.rain; ru.uW.value = c.wind; ru.uT.value = U.uT.value; 
   }
 }
+const texSin = (t: number) => Math.sin(t * .7) * .6 + Math.sin(t * 1.9 + 1) * .4;
 /** Same waves as the water vertex shader (window-relative coordinates). */
 export function wave(x: number, z: number) {
   const a = U.uAmp.value, t = U.uT.value, u = x - geo.win.x, v = z - geo.win.z;
