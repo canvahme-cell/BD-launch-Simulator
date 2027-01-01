@@ -11,7 +11,8 @@ npm run build     # dist/ ফোল্ডার যেকোনো স্ট্�
 ## মানচিত্র
 নদী, চর, গাছপালা ও শহর ১:১ মাপে স্যাটেলাইট ডেটা থেকে নেওয়া; নৌপথ সেই পানির ওপর হিসাব করা; সেতু জরিপ করা অবস্থানে।
 
-- ভূমি: © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021), CC BY 4.0
+- নদী ও চর: ডিসেম্বর ২০২৬-এর স্যাটেলাইট ছবি থেকে। Contains modified Copernicus Sentinel data (2026)
+- গাছপালা ও জমি: © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021), CC BY 4.0
 - সেতু: © OpenStreetMap contributors (ODbL), Overture Maps Foundation (release 2026-12-16.0)
 - হাতে করা সংশোধন (`tools/cover.py`): সদরঘাটে নোঙর করা লঞ্চ ও নদীর ওপরের সেতু ডেটায় "দালান" হিসেবে ছিল, সেগুলো পানি করা হয়েছে।
 - ঘাটের অবস্থান আনুমানিক এবং নিকটতম পাড়ে বসানো। নদীর গভীরতার ডেটা নেই, তাই ডুবোচর নেই।
@@ -91,3 +92,12 @@ Depth, tide height and current are estimates made for the game, not survey data.
 - **Bridges** (`src/span.ts`): traffic, train and walkers also run in the vertex shader, so they cost the game loop nothing.
 - **Engine sound** (`src/voice.ts`): synthesised, no recordings. The owner chose voice 6 (`fast`), horn 1 (`deep`) and half strength; the choice is the line of constants at the top of `src/audio.ts`.
 - **Sound lab** (`src/voice.ts`, `lab/`): six engine voices and three horns to choose from. `lab/page.html` is the listening page (put the esbuild bundle of `src/voice.ts` in place of `/*VOICE*/`); `node lab/measure.cjs DIR` checks loudness and that nothing flutters at 3 to 18 Hz. The horn lowers the engine, water and rain while it sounds.
+
+## The thirty features
+
+- **Map**: coarse tiles in `public/geo`, finer banks near the routes in `public/geo/f`. Small ghats in `src/halt.ts` and `src/places.ts`, zoomable chart in `src/chart.ts`, seasons in `src/season.ts` (by month, or from Settings).
+- **Ferry** (`src/ferry.ts`): four real crossings, loading plan with list and trim, vehicles that drive off over the ramp. Weights and tolls are game figures.
+- **Local service** (`src/local.ts`), return trips (`goHome` in `src/main.ts`), career story (`src/story.ts`, invented characters).
+- **Bridge**: compass card, rudder bar, drift arrow and radar in `src/bridge.ts`. Wind and stream also push her while berthing. Storms build up in `weather()`; breakdown and tow in `breakdown()` and `towing()`.
+- **Ghat life**: porters, hawkers, rickshaws in `src/bustle.ts`; announcements, crowd, birds and a soft wordless call to prayer in `src/ambience.ts`, all synthesised.
+- **Replay** with six cameras (`SHOTS`), and cruising together for up to seven (`cruise()`).

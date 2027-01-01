@@ -61,3 +61,4 @@
 #cash .on{background:var(--sun);color:#2b1a00}
 #bw em{font:700 15px/1 "Hind Siliguri";font-style:normal}
 @media(max-width:560px){#cams{grid-template-columns:1fr 1fr}#cams>b{grid-column:1/3}#cams button{min-height:38px;padding:6px 10px}#cams button span{display:none}}
+@media(max-height:480px){.ppi #radar{width:112px;height:112px}.ppi #trip{left:calc(var(--l) + 122px);width:min(18vw,170px)}.ppi #lft{top:calc(var(--t) + 116px)}}
