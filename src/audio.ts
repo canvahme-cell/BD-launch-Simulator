@@ -1,7 +1,8 @@
 // All sound is synthesised, so there is nothing to download.
-import { diesel, type Diesel } from './diesel';
-import { blow } from './voice';
-let ac: AudioContext | null = null, master: GainNode, bed: GainNode, eng: Diesel, wat: GainNode, rain: GainNode, noise: AudioBuffer;
+import { blow, engine, VOICES, type Engine } from './voice';
+/** Chosen by ear in the sound lab: voice 6, horn 1, engine at half strength. */
+const VOICE = VOICES[5], STRENGTH = .5, HORN = 0;
+let ac: AudioContext | null = null, master: GainNode, bed: GainNode, eng: Engine, wat: GainNode, rain: GainNode, noise: AudioBuffer;
 export let muted = false;
 export function start() {
   if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
@@ -11,13 +12,13 @@ export function start() {
   noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const loop = (type: BiquadFilterType, f: number, q: number) => { const s = ac!.createBufferSource(); s.buffer = noise; s.loop = true; const b = ac!.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ac!.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(bed); s.start(); return g; };
   wat = loop('bandpass', 520, .5); rain = loop('highpass', 2400, .3);
-  eng = diesel(ac, bed, noise);
+  const amp = ac.createGain(); amp.gain.value = STRENGTH; amp.connect(bed); eng = engine(ac, amp, noise, VOICE);
 }
 export function setMute(m: boolean) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : .8, ac.currentTime, .1); }
 export function tick(power: number, kn: number, wet: number, on: boolean, rpm: number, inside: boolean) {
-  if (!ac) return; const t = ac.currentTime; eng.set(t, rpm, power, on, inside); wat.gain.setTargetAtTime(on ? .015 + Math.min(1, kn / 12) * .1 : .012, t, .4); rain.gain.setTargetAtTime(wet * .1, t, .8);
+  if (!ac) return; const t = ac.currentTime; eng.set(t, power, on && rpm > 30, inside); wat.gain.setTargetAtTime(on ? .015 + Math.min(1, kn / 12) * .1 : .012, t, .4); rain.gain.setTargetAtTime(wet * .1, t, .8);
 }
-export function horn(vol = 1, pitch = 1, len = 1.5) { if (ac && vol >= .01) blow(ac, master, bed.gain, 0, vol, pitch, len); }
+export function horn(vol = 1, pitch = 1, len = 1.5) { if (ac && vol >= .01) blow(ac, master, bed.gain, HORN, vol, pitch, len); }
 function burst(type: BiquadFilterType, f0: number, f1: number, vol: number, len: number) { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f).connect(g).connect(master); s.start(t, Math.random() * 2); s.stop(t + len); }
 export const thunder = (d: number) => burst('lowpass', 420, 50, .9 / (1 + d * .5), 3.4);
 export const bump = (v: number) => burst('lowpass', 260, 60, Math.min(1, .3 + v * .12), .6);

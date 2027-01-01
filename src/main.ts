@@ -9,7 +9,6 @@ import { Env, O, U, wave, waveTexture, cloudTexture, type Wx } from './env';
 import { makeWater, makeLand } from './ground';
 import { shipMaterials, nightLevel, wakeGeo, boats, solidMat, D0, type Ship } from './ship';
 import { craft, craftMat } from './craft';
-import { diesel } from './diesel';
 import { Surf } from './surf';
 import { MIR, WakeSim, Mirror, reflectable, type Hull } from './wake';
 import { Fx } from './fx';
@@ -590,5 +589,5 @@ env.onThunder = snd.thunder; traffic.onHonk = (d, p) => snd.horn(clamp(1 - d / 3
 })().catch(e => { console.error(e); $('#lt').textContent = 'গেম খোলা যায়নি। ইন্টারনেট দেখে পেজটি আবার খুলুন।'; });
 queueMicrotask(() => office.seat({ repaint: () => { takeShip(); }, time: () => env.time, wx: () => weather(true), challenge: id => { challenge(id).catch(failed); }, race: (l, i, g) => { onlineRace(l, i, g).catch(failed); }, coop: (l, r) => { together(l, r).catch(failed); }, km: () => { const p = ui.picked(); return p && p !== S.at ? pathBetween(S.at, p).len / 1000 : 0; }, swap }));
 if (S.tilt && touch) addEventListener('pointerdown', () => { tiltOn(true); }, { once: true });
-(window as any).__g = { diesel, lane, moor, yard, hail, anchor, me,  O, post, voy, ropes, CO, tune, lesson: () => lesson, ship: () => ship, eng, rep, aids, tide: () => tide(abs(env.time)), answer, talk: () => talk, startReplay, startPhoto, stopShow, shoot, link: () => link, G, S, env, R, traffic, props, Q, geo, setTier, step, challenge, depart, dockView, cam, scene, draw, simW, mirror, moored, tier: () => tier, setCam, av: () => av, joy, cast: () => cast, wheel: (v: number | null) => { wheelIn = v; } };
+(window as any).__g = { lane, moor, yard, hail, anchor, me,  O, post, voy, ropes, CO, tune, lesson: () => lesson, ship: () => ship, eng, rep, aids, tide: () => tide(abs(env.time)), answer, talk: () => talk, startReplay, startPhoto, stopShow, shoot, link: () => link, G, S, env, R, traffic, props, Q, geo, setTier, step, challenge, depart, dockView, cam, scene, draw, simW, mirror, moored, tier: () => tier, setCam, av: () => av, joy, cast: () => cast, wheel: (v: number | null) => { wheelIn = v; } };
 void pierList; void south;
