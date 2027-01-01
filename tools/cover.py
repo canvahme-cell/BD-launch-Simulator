@@ -1,16 +1,16 @@
 import rasterio,numpy as np,time
 from rasterio.windows import from_bounds
 from rasterio.enums import Resampling
-W,S,E,N=90.0,21.75,91.35,23.85
+from places import W,S,E,N
 C=1/3000
 nx=round((E-W)/C);ny=round((N-S)/C)
 out={}
-def grab(tile,s,n):
+def grab(tile,l,r,s,n):
     u=f"/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{tile}_Map.tif"
     with rasterio.open(u) as d:
-        w=from_bounds(W,s,E,n,d.transform); a=d.read(1,window=w); print(tile,a.shape,flush=True); return a
+        w=from_bounds(l,s,r,n,d.transform); a=d.read(1,window=w); print(tile,a.shape,flush=True); return a
 t=time.time()
-a=np.vstack([grab('N21E090',21.75,23.85)])
+a=np.hstack([grab('N21E087',W,90,S,N),grab('N21E090',90,E,S,N)])
 h=ny*4;w=nx*4;a=a[:h,:w];print(a.shape,(h,w),time.time()-t)
 np.save('cover10.npy',a)
 # --- corrections -------------------------------------------------------------

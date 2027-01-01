@@ -4,7 +4,7 @@ const C = (s: string) => new THREE.Color(s);
 export type Wx = 'clear' | 'cloudy' | 'fog' | 'rain' | 'storm';
 export const O = new THREE.Vector3(); // floating origin, world metres
 export const U = {
-  tMap: { value: geo.tex as THREE.Texture }, uMap: { value: new THREE.Vector4() }, uOff: { value: new THREE.Vector2() },
+  tMap: { value: geo.tex as THREE.Texture }, tFin: { value: geo.fine as THREE.Texture }, uFin: { value: new THREE.Vector4() }, uFlood: { value: 0 }, uMap: { value: new THREE.Vector4() }, uOff: { value: new THREE.Vector2() },
   uT: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: C('#fff') }, uAmb: { value: C('#888') },
   uZen: { value: C('#48f') }, uHor: { value: C('#def') }, uGlow: { value: C('#fa6') }, uFog: { value: .00012 },
   uNight: { value: 0 }, uCloud: { value: .3 }, uChop: { value: .3 }, uAmp: { value: .2 }, uWet: { value: 0 }, uFlash: { value: 0 },
@@ -16,7 +16,9 @@ export const COMMON = /* glsl */`
 uniform sampler2D tMap,tN; uniform float uMist; uniform vec4 uMap; uniform vec2 uOff; uniform float uT,uFog,uNight,uCloud,uChop,uAmp,uWet,uFlash;
 uniform vec3 uSun,uSunC,uAmb,uZen,uHor,uGlow,uSilt,uDeep;
 uniform float uTide;
-vec4 mapAt(vec2 w){vec4 m=texture2D(tMap,w*uMap.zw);m.r+=uTide;return m;}
+uniform sampler2D tFin;uniform vec4 uFin;uniform float uFlood;float gRoad=0.;
+vec4 mapLo(vec2 w){vec4 m=texture2D(tMap,w*uMap.zw);m.r+=uTide+uFlood*(.06+m.a*.5);return m;}
+vec4 mapAt(vec2 w){vec4 m=texture2D(tMap,w*uMap.zw);vec2 q=(w+uFin.xy)*uFin.zw,e=min(q,1.-q);float k=smoothstep(0.,.04,min(e.x,e.y));if(k>0.){vec4 f=texture2D(tFin,q);k*=smoothstep(.02,.25,f.g);m.r=mix(m.r,f.r,k);gRoad=smoothstep(.42,.72,f.g)*k;}m.r+=uTide+uFlood*(.06+m.a*.5);return m;}
 vec3 skyBase(vec3 d){
   float h=max(d.y,0.),t=pow(1.-h,5.),m=max(dot(d,uSun),0.);
   vec3 c=mix(uZen,uHor,t*.85+.15*pow(1.-h,1.6));
@@ -154,7 +156,7 @@ export class Env {
     const city = THREE.MathUtils.clamp(1 - (wz - 16000) / 14000, 0, 1), sea = THREE.MathUtils.clamp((wz - 165000) / 30000, 0, 1);
     U.uSilt.value.set('#8a7a52').lerp(q.set('#4b4f3c'), city).lerp(q.set('#4f8279'), sea); U.uDeep.value.set('#4e4a33').lerp(q.set('#23281f'), city).lerp(q.set('#1d5257'), sea);
     U.uT.value = (U.uT.value + dt) % 3600;
-    U.uTide.value = geo.tide; U.uOff.value.set(O.x - geo.win.x, O.z - geo.win.z); U.uMap.value.set(0, 0, 1 / (geo.N * geo.W.dx), 1 / (geo.N * geo.W.dy));
+    U.uTide.value = geo.tide; U.uFlood.value = geo.flood; U.uFin.value.set(geo.win.x - geo.fwin.x, geo.win.z - geo.fwin.z, 3 / (geo.NF * geo.W.dx), 3 / (geo.NF * geo.W.dy)); U.uOff.value.set(O.x - geo.win.x, O.z - geo.win.z); U.uMap.value.set(0, 0, 1 / (geo.N * geo.W.dx), 1 / (geo.N * geo.W.dy));
     this.sky.position.copy(cam);
     this.rain.visible = c.rain > .03; const ru = (this.rain.material as THREE.ShaderMaterial).uniforms; ru.uR.value = c.rain; ru.uW.value = c.wind; ru.uT.value = U.uT.value; 
   }

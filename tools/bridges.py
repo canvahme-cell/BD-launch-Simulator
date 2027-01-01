@@ -6,7 +6,7 @@ s3=fs.S3FileSystem(anonymous=True,region='us-west-2',proxy_options=__import__('o
 p='overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/type=segment/'
 files=sorted(f.path for f in s3.get_file_info(fs.FileSelector(p)))[k::n]
 print(k,len(files),time.time()-t0,flush=True)
-W,S,E,N=90.0,21.75,91.35,23.85
+from places import W,S,E,N
 flt=(pc.field('bbox','xmin')<E)&(pc.field('bbox','xmax')>W)&(pc.field('bbox','ymin')<N)&(pc.field('bbox','ymax')>S)
 def one(f):
     out=[]

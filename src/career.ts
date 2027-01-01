@@ -1,3 +1,4 @@
+import * as geo from './geo';
 import { S, T, num, type Own } from './save';
 import { GHATS, SHIPS } from './data';
 import { week } from './net';
@@ -14,7 +15,7 @@ export const jobless = (r: Role): Hand[] => { const k = ROLES.findIndex(q => q[0
 export const wages = () => ROLES.reduce((a, r) => a + (S.crew[r[0]]?.pay || 0), 0);
 // ---- licence: 3rd class to begin with
 export const NEAR = ['dhaka', 'fatullah', 'munshiganj', 'chandpur', 'bhola'];
-export const canShip = (id: string) => SHIPS[id].L <= (S.lic === 3 ? 76 : S.lic === 2 ? 91 : 999), canGo = (id: string) => S.lic < 3 || NEAR.includes(id);
+export const canShip = (id: string) => SHIPS[id].L <= (S.lic === 3 ? 76 : S.lic === 2 ? 91 : 999), canGo = (id: string) => S.lic < 3 || NEAR.includes(id) || geo.W.ghats[id][1] < geo.W.ghats.chandpur[1] + 2500;
 export const EXAM: Record<number, string[]> = { 2: ['berth', 'night', 'bridge', 'fog'], 1: ['race', 'rescue'] };
 export const passed = (m: string) => (S.stars[m] || 0) >= 2;
 /** Raises the licence when every task of the next class has two stars. */

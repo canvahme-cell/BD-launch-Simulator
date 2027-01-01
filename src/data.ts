@@ -1,6 +1,7 @@
 // Ghats, launches and river names. Launch names are real. src: 'news' = seen in press reports about
 // that route while building this; 'known' = commonly known, not re-checked; 'photo' = seen in a photograph the player supplied. Colours, sizes, speeds and prices are game values.
-export const GHATS: Record<string, { bn: string; en: string; size: number; short: string }> = {
+import { HALTS, SOUTH, type Place } from './places';
+export const GHATS: Record<string, Place> = {
   dhaka: { bn: 'সদরঘাট, ঢাকা', en: 'Sadarghat, Dhaka', short: 'ঢাকা', size: 3 },
   fatullah: { bn: 'ফতুল্লা', en: 'Fatullah', short: 'ফতুল্লা', size: 1 },
   munshiganj: { bn: 'মুন্সিগঞ্জ', en: 'Munshiganj', short: 'মুন্সিগঞ্জ', size: 1 },
@@ -14,6 +15,7 @@ export const GHATS: Record<string, { bn: string; en: string; size: number; short
   amtali: { bn: 'আমতলী, বরগুনা', en: 'Amtali, Barguna', short: 'আমতলী', size: 1 },
   rangabali: { bn: 'কোড়ালিয়া, রাঙ্গাবালী', en: 'Koralia, Rangabali', short: 'রাঙ্গাবালী', size: 1 },
   kalapara: { bn: 'কলাপাড়া (খেপুপাড়া)', en: 'Kalapara (Khepupara)', short: 'কলাপাড়া', size: 1 },
+  ...SOUTH, ...HALTS,
 };
 /** Hull and superstructure: launches share one builder and differ by `look`; the others have shapes of their own. */
 export type Form = 'launch' | 'steamer' | 'cat' | 'cargo' | 'mini';

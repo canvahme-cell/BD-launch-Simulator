@@ -50,7 +50,7 @@ export function makeWater() {
       #define RS 2
       #define RD(i) (float(i)*230.+70.)
       #endif
-      for(int i=0;i<RS;i++){float d=RD(i);vec4 g=mapAt(vP+R.xz*d);float top=(7.+g.g*6.+g.b*22.)*smoothstep(.47,.33,g.r);float k=smoothstep(top,top*.55,R.y*d)*(1.-hit);bk+=k*mix(vec3(.045,.075,.03),vec3(.2,.17,.15),g.b)*(uAmb*1.1+uSunC*.12);hit+=k;}
+      for(int i=0;i<RS;i++){float d=RD(i);vec4 g=mapLo(vP+R.xz*d);float top=(7.+g.g*6.+g.b*22.)*smoothstep(.47,.33,g.r);float k=smoothstep(top,top*.55,R.y*d)*(1.-hit);bk+=k*mix(vec3(.045,.075,.03),vec3(.2,.17,.15),g.b)*(uAmb*1.1+uSunC*.12);hit+=k;}
       rf=mix(rf,bk,hit*.85);
       float shade=1.,mr=0.;
       #ifdef MIRROR
@@ -113,8 +113,8 @@ export function makeLand() {
   for (let l = 0; l < 6; l++) {
     const mat = new THREE.ShaderMaterial({
       uniforms: { ...U, uSc: { value: 11 * 2 ** l }, uFlat: { value: l > 1 ? 1 : 0 }, uDrop: { value: l * .06 } } as any,
-      vertexShader: `uniform sampler2D tMap;uniform vec4 uMap;uniform vec2 uOff;uniform float uSc,uFlat,uDrop,uTide;varying vec3 vW;varying vec2 vP;
-      void main(){vec4 w=modelMatrix*vec4(position*uSc,1.);vP=w.xz+uOff;float f=texture2D(tMap,vP*uMap.zw).r+uTide;
+      vertexShader: `uniform sampler2D tMap,tFin;uniform vec4 uMap,uFin;uniform vec2 uOff;uniform float uSc,uFlat,uDrop,uTide,uFlood;varying vec3 vW;varying vec2 vP;
+      void main(){vec4 w=modelMatrix*vec4(position*uSc,1.);vP=w.xz+uOff;vec4 m=texture2D(tMap,vP*uMap.zw);vec2 q=(vP+uFin.xy)*uFin.zw,e=min(q,1.-q);float k=smoothstep(0.,.04,min(e.x,e.y));if(k>0.){vec4 f2=texture2D(tFin,q);m.r=mix(m.r,f2.r,k*smoothstep(.02,.25,f2.g));}float f=m.r+uTide+uFlood*(.06+m.a*.5);
         float h=f<.5?min(2.4,(.5-f)*9.):max(-5.,(.5-f)*10.);w.y=mix(h,1.6,uFlat)-uDrop;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
       fragmentShader: COMMON + /* glsl */`varying vec3 vW;varying vec2 vP;uniform float uFlat;uniform vec4 uLamp;uniform vec3 uLampD;
       void main(){vec4 m=mapAt(vP);float n=vn(vP*.09),n2=vn(vP*.9);float f=m.r+(n-.5)*.14*uFlat;
@@ -128,6 +128,7 @@ export function makeLand() {
         c=mix(c,vec3(.56,.5,.37),smoothstep(.12,.55,m.a+(n-.5)*.3));
         c=mix(c,vec3(.33,.27,.18),smoothstep(.2,.42,f+(n2-.5)*.12)*.9);
         c=mix(c,vec3(.17,.14,.09),smoothstep(.4,.52,f));
+        { float rd=gRoad*(1.-smoothstep(.3,.42,f));c=mix(c,mix(vec3(.34,.31,.27),vec3(.2,.2,.2),smoothstep(.75,1.,gRoad))*(.85+.3*n2),rd*.9); } // the real roads
         float ln=exp(-dist/240.);if(ln>.02){float gs=vn(vP*vec2(5.1,2.3)+vec2(sin(uT*1.3+vP.x*.2)*.25,0.))*.6+vn(vP*11.)*.4;float gr=(1.-smoothstep(.3,.42,f))*(1.-m.b);c=mix(c,mix(vec3(.07,.13,.03),vec3(.33,.42,.12),gs),gr*ln*.55);} // blades
         {float md=smoothstep(.34,.44,f)*exp(-dist/90.);float rp=vn(vP*vec2(1.6,.7)+n2*2.)*.6+vn(vP*7.)*.4;c*=1.+(rp-.5)*.7*md;c=mix(c,vec3(.12,.1,.065),smoothstep(.62,.8,vn(vP*.45+9.))*md*.5);} // ripples and damp patches in the mud
         float gust=smoothstep(.45,.8,texture2D(tN,vP/170.+vec2(uT*.035,uT*.012)).b);c*=1.+gust*(.18+uChop*.35)*(1.-m.b)*(1.-smoothstep(.3,.44,f))*exp(-dist/1500.); // wind runs over the paddy

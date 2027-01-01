@@ -36,6 +36,8 @@ export class Traffic {
   }
   clear() { for (const b of this.list) b.ship?.removeFromParent(); this.list = []; }
   setPath(p: geo.Path | null) { this.clear(); this.path = p; }
+  /** Carry on along another channel with everybody afloat staying where she is. */
+  repath(p: geo.Path) { this.path = p; this.list = this.list.filter(b => { const q = p.near(b.x, b.z), o = p.at(q.s); if (b.port !== undefined || b.rival || q.d > 460 || q.s < 320 || q.s > p.len - 280) { if (b.ship) b.ship.removeFromParent(); return false; } b.s = q.s; b.dir = Math.cos(b.a - o.a) >= 0 ? 1 : -1; this.fix(b); b.want = b.off; b.ls = b.s; b.lo = b.off; b.ev = 0; return true; }); }
   private side(s: number, dir: number) { const p = this.path!.at(s), a = p.a + Math.PI / 2 * dir; const r = geo.ray(p.x, p.z, a, 420, 15); for (let d = 15; d < r; d += 15) if (this.blocked(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d)) return d - 12; return r; }
   blocked = (_x: number, _z: number) => false;
   spawn(kind: string, s: number, id?: string, dir = kind === 'kochu' ? 1 : this.r() < .5 ? 1 : -1): Boat | null {
