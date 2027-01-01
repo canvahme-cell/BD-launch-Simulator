@@ -82,3 +82,11 @@ Depth, tide height and current are estimates made for the game, not survey data.
 - **Hybrid high speed**: x2, x4 and x8 with the player steering. With the wheel let go the helmsman keeps the channel; `pace()` in `src/main.ts` slows the clock near vessels, banks and bridge piers.
 - **Berth mark**: `berthMark()` in `src/props.ts` outlines the slot the game keeps for the player. It is not a real pontoon number.
 - **Rangabali and Kalapara**: ghat positions come from the "Korolia Launch Terminal" and Kalapara launch ghat entries in Overture Maps. `tools/route.py` sends the Kalapara launch by Koralia, as the real service is advertised.
+
+## Berthing by hand, working boats, bridges, engine sound
+
+- **Berthing**: no dock button. `approach()` in `src/main.ts` tells the player the way in; inside the marked slot the anchor appears (`moor()` in `src/ui.ts`). Then: anchor, ropes, gangway, passengers (`mooring()`).
+- **Other vessels** (`src/traffic.ts`): position is the truth and only the helm changes it (`aim()`, `steer()`). Never shift `off` or `s` to move a vessel aside; set `want` or `sx` and let her steer.
+- **Ferries and fishermen** (`src/craft.ts`): ferry boats cross near the ghats; fishermen cast, haul and mend. Limbs move in the vertex shader.
+- **Bridges** (`src/span.ts`): traffic, train and walkers also run in the vertex shader, so they cost the game loop nothing.
+- **Engine sound** (`src/diesel.ts`): two synthesised six-cylinder engines a hair apart in speed. No recordings.

@@ -1,3 +1,4 @@
+import { craft, craftMat } from './craft';
 import * as THREE from 'three';
 import * as geo from './geo';
 import { O, wave } from './env';
@@ -52,7 +53,7 @@ export class Voyage {
   private ferry: { x: number; z: number; a: number; n: number; t: number; got: number } | null = null; private man: { x: number; z: number; t: number } | null = null; private manDone = false; private cop = 0; private over = 0; private cardT = 60; private ask: { c: number; t: number } | null = null; private taleT = 8; private taleOn = 0; private used = new Set<number>(); private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1); private micT = 0; private honkAt = -99; private t = 0;
   spray: (x: number, z: number) => void = () => {}; fuel: (n: number) => void = () => {}; night = () => false;
   constructor() {
-    const b = boats(), f = new Geo(); f.cyl(0, -.2, 0, .34, .34, .42, '#f1efe6', 8); f.cyl(0, .22, 0, .34, .12, .12, '#e2632a', 8); const im = (g: THREE.BufferGeometry, n: number) => { const m = new THREE.InstancedMesh(g, solidMat(), n); m.count = 0; m.frustumCulled = false; this.grp.add(m); return m; }; this.fl = im(f.done(), CAPF); this.jl = im(b.jele, 3); this.dl = im(dolphin(), 6);
+    const b = boats(), f = new Geo(); f.cyl(0, -.2, 0, .34, .34, .42, '#f1efe6', 8); f.cyl(0, .22, 0, .34, .12, .12, '#e2632a', 8); const im = (g: THREE.BufferGeometry, n: number, mt = solidMat()) => { const m = new THREE.InstancedMesh(g, mt, n); m.count = 0; m.frustumCulled = false; this.grp.add(m); return m; }; this.fl = im(f.done(), CAPF); this.jl = im(craft().jeleb, 3, craftMat()); this.dl = im(dolphin(), 6);
     this.tr = new THREE.Mesh(b.trawler, solidMat()); this.tr.add(beam('#ffb81c')); const p = new Geo(); p.cyl(0, -.5, 0, .2, .17, .75, '#e0641c', 7); p.cyl(0, .28, 0, .12, .1, .26, '#7a4e33', 7); p.cyl(0, .45, 0, .12, .07, .1, '#17120f', 7); for (const s of [1, -1]) p.bar([0, .15, s * .18], [.1, .85, s * .42], .055, '#7a4e33'); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, c = (i + 1) / 10 * 6.283; p.bar([Math.cos(a) * .62 + 1.3, .02, Math.sin(a) * .62], [Math.cos(c) * .62 + 1.3, .02, Math.sin(c) * .62], .12, i % 5 < 3 ? '#f07a1c' : '#ffffff'); } this.mn = new THREE.Mesh(p.done(), solidMat()); this.mn.add(beam('#ff4b3a'));
     this.po = new THREE.Mesh(b.speed, solidMat()); this.lt = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: '#3a7bff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); this.lt.position.set(0, 2.1, 0); this.lt.scale.setScalar(5); this.po.add(this.lt); for (const m of [this.tr, this.mn, this.po]) { m.visible = false; this.grp.add(m); }
   }

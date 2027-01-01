@@ -4,6 +4,7 @@ import { COMMON, U, O } from './env';
 import { Geo, canvas, rng, FONT } from './mesh';
 import { GHATS } from './data';
 import { solidMat, glow, nightMats, person } from './ship';
+import { fabric, life } from './span';
 const LIT = /* glsl */`vec3 lit(vec3 c,vec3 n){float d=dot(n,uSun);return c*(uAmb*(.75+.3*n.y)+uSunC*(max(d,0.)*.75+max(d+.4,0.)*.12)*.55);}`;
 const TAIL = `
 #include <tonemapping_fragment>
@@ -242,16 +243,10 @@ export interface Span { b: geo.Bridge; grp: THREE.Group; piers: { x: number; z: 
 export const pierList = (b: geo.Bridge) => { const p: { x: number; z: number; t: number }[] = [], sp = /পায়রা/.test(b.name || '') ? 130 : 58, c = Math.cos(b.a), s = Math.sin(b.a); // a wide navigation span sits over the channel
   const half = Math.max(56, sp / 2), add = (t: number) => p.push({ x: b.x + c * t, z: b.z + s * t, t }); for (let t = -half; t > -b.l - sp * 2; t -= sp) add(t); p.reverse(); for (let t = half; t < b.r + sp * 2; t += sp) add(t); return p; };
 export function makeBridge(b: geo.Bridge): Span {
-  const S = new Geo(), pr = pierList(b), a0 = pr[0].t - 60, a1 = pr[pr.length - 1].t + 60, H = 18.5, L = a1 - a0, mid = (a0 + a1) / 2, payra = /পায়রা/.test(b.name || ''), grp = new THREE.Group(), w = b.rail ? 9 : 17;
-  const col = b.rail ? '#8f9793' : '#b9b7ab';
-  S.box(mid, H + .9, 0, L, 1.2, w, col); S.box(mid, H - .3, 0, L, 1.4, w * .55, '#8e8d84'); for (const s of [1, -1]) { S.box(mid, H + 2, s * (w / 2 - .2), L, 1, .3, b.rail ? '#7b8a86' : '#d9d5c4'); }
-  for (const p of pr) { for (const s of [1, -1]) S.box(p.t, H / 2 - 2, s * w * .25, 2.2, H + 4, 2.6, '#a3a196'); S.box(p.t, H - 1.3, 0, 3, 1.4, w * .85, '#9b998e'); S.box(p.t, .8, 0, 6, 1.8, w * .8, '#7d7b70'); S.box(p.t, 2.2, 0, 6.1, .5, w * .81, '#e6b422');
-    if (payra) { S.box(p.t, H + 10, 0, 1.6, 18, 1, '#ddd9ca'); for (let i = 1; i < 8; i++) for (const s of [1, -1]) S.bar([p.t, H + 19 - i * .7, 0], [p.t + s * i * 7.6, H + 1.5, 0], .09, '#e8c23a'); }
-    if (b.rail) for (const s of [1, -1]) S.box(p.t, H + 4.5, s * 4, .3, 6, .3, '#6b7774'); }
-  for (let t = a0; t < a1; t += 29) for (const s of [1, -1]) if (!b.rail) S.bar([t, H + 1.5, s * (w / 2 - .4)], [t, H + 9, s * (w / 2 - 1.6)], .1, '#8b9290');
-  const cols = ['#c8202f', '#1f62a8', '#e8e6de', '#2f8a5b']; if (!b.rail) for (let i = 0; i < 9; i++) { const t = a0 + 40 + i * L / 9.5, big = i % 3 === 0; S.box(t, H + (big ? 3.3 : 2.5), i % 2 ? 4 : -4, big ? 10 : 4.4, big ? 3 : 1.6, 2.4, cols[i % 4]); }
+  const S = new Geo(), pr = pierList(b), a0 = pr[0].t - 60, a1 = pr[pr.length - 1].t + 60, H = 18.5, L = a1 - a0, payra = /পায়রা/.test(b.name || ''), grp = new THREE.Group(), w = b.rail ? 9 : 17; fabric(S, pr, a0, a1, H, w, !!b.rail, payra);
+  const on = life(L, H, w, !!b.rail, (a0 + a1) / 2); grp.add(on); grp.userData.people = on.userData.people;
   const m = new THREE.Mesh(S.done(), solidMat()); m.castShadow = true; grp.add(m);
-  if (b.name) for (const s of [1, -1]) { const nm = b.name.replace(/.*\((.*)\)/, '$1').replace('Patuakhali Bridge', 'পটুয়াখালী সেতু'), q = new THREE.Mesh(new THREE.PlaneGeometry(26, 4.9), new THREE.MeshLambertMaterial({ map: board(nm, 'সর্বোচ্চ উচ্চতা সীমা মেনে চলুন', '#0f4f7a') })); q.position.set(0, H + 1.6, s * (w / 2 + .1)); if (s < 0) q.rotation.y = Math.PI; grp.add(q); }
+  if (b.name) for (const s of [1, -1]) { const nm = b.name.replace(/.*\((.*)\)/, '$1').replace('Patuakhali Bridge', 'পটুয়াখালী সেতু'), q = new THREE.Mesh(new THREE.PlaneGeometry(19, 3.6), new THREE.MeshLambertMaterial({ map: board(nm, 'সর্বোচ্চ উচ্চতা সীমা মেনে চলুন', '#0f4f7a') })); q.position.set(0, H - .9, s * (w / 2 + .35)); if (s < 0) q.rotation.y = Math.PI; grp.add(q); }
   const lp: number[] = []; for (let t = a0; t < a1; t += 29) for (const s of [1, -1]) lp.push(t, H + 9, s * (w / 2 - 1.8)); const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); const lm = new THREE.PointsMaterial({ map: glow(), size: 13, color: '#ffc47a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), pts = new THREE.Points(lg, lm); pts.onBeforeRender = () => { lm.opacity = U.uNight.value; }; pts.renderOrder = 5; grp.add(pts);
   grp.rotation.y = -b.a; return { b, grp, piers: pr };
 }

@@ -12,7 +12,7 @@ export function guide(g: In): Out {
   if (g.cast === 1) return o('back', 'ok', T('পেছনে দিয়ে ঘাট ছাড়ুন', 'Go astern to leave'), T('"ধীরে পিছে" চাপুন', 'Ring "Slow astern"'));
   if (g.cast <= 0 && g.kn < -1 && g.s < 400 && !g.auto) return o('stop', 'ok', T('থামুন, তারপর সামনে দিন', 'Stop, then go ahead'), T('হুইল ঘুরিয়ে মুখ ফেরান', 'Turn the wheel to swing the bow'));
   if (g.cast > 0) return !g.auto ? o('back', 'ok', T('সোজা পেছনে যান', 'Straight back'), T('হুইল সোজা রাখুন', 'Keep the wheel centred')) : o('back', 'warn', T('পেছনে সরে ঘাট ছাড়ছেন', 'Backing off the quay'), T('পেছনে নজর রাখুন', 'Watch astern'));
-  if (g.dockable) return o('ghat', 'ok', T('ঘাটের সামনে আছেন', 'Off your berth'), T('"ঘাটে ভিড়ুন" চাপুন', 'Press "Berth here"'));
+  if (g.dockable) return o('ghat', 'ok', T('ঘাটের সামনে আছেন', 'Off your berth'), T('মাস্টার ভেড়াচ্ছেন', 'The master is berthing'));
   // something in the way
   let hit: { f: number; l: number } | null = null; for (const b of g.boats) { if (b.kind === 'kochu') continue; const dx = b.x - g.x, dz = b.z - g.z, f = dx * c + dz * s - g.ship / 2, l = -dx * s + dz * c; if (f > 0 && f < 90 + sp * 22 && Math.abs(l) < 16 + b.B && (!hit || f < hit.f)) hit = { f, l }; }
   if (hit && sp > 2) return o('boat', hit.f < 140 ? 'bad' : 'warn', T('সামনে নৌযান, হর্ন দিন', 'Vessel ahead, sound the horn'), `${m(hit.f)}, ${hit.l > 0 ? T('বামে কাটুন', 'pass to its left') : T('ডানে কাটুন', 'pass to its right')}`);
