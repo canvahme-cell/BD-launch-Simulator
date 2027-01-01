@@ -1,0 +1,38 @@
+/** Launch engines and horns, all synthesised. Strokes follow one another so fast that they melt into one steady note:
+ *  anything that beats between 3 and 18 times a second sounds like a helicopter, so nothing here may (lab/measure.cjs checks). */
+export interface Voice { id: string; bn: string; note: string; lo: number; hi: number; cyl: number; vary: number; tau: number; ring: [number, number][]; puff: number; form: [number, number, number][]; cut: [number, number]; rum: number; air: number; wash: number; hum: number; turbo: number; vol: number }
+export const VOICES: Voice[] = [
+  { id: 'deep', bn: 'বড় লঞ্চ, গভীর গুঞ্জন', note: 'ভারী, একটানা। দূর থেকে বড় লঞ্চ যেমন শোনায়।', lo: 34, hi: 56, cyl: 12, vary: .03, tau: .016, ring: [[92, 1], [185, .8], [370, .5], [560, .2]], puff: .25, form: [[110, 1, 5], [260, 1, 5]], cut: [750, 1400], rum: .5, air: .03, wash: .05, hum: .02, turbo: 0, vol: 1 },
+  { id: 'roar', bn: 'ডিজেলের গর্জন', note: 'চিমনির কাছে দাঁড়ালে যেমন: মোটা আর জোরালো।', lo: 38, hi: 68, cyl: 8, vary: .04, tau: .012, ring: [[110, 1], [240, .8], [520, .5]], puff: .7, form: [[150, 1, 5], [420, 1.1, 6], [900, 1, 3]], cut: [1100, 2400], rum: .4, air: .09, wash: .05, hum: .01, turbo: .002, vol: .85 },
+  { id: 'cabin', bn: 'কেবিনের ভেতর থেকে', note: 'চাপা, নরম কাঁপুনি। ঘুমানোর মতো শান্ত।', lo: 36, hi: 60, cyl: 12, vary: .02, tau: .02, ring: [[85, 1], [170, .8], [340, .4]], puff: .1, form: [[95, 1, 6], [200, 1.4, 6]], cut: [420, 700], rum: .8, air: .01, wash: .03, hum: .05, turbo: 0, vol: 1.25 },
+  { id: 'room', bn: 'ইঞ্জিন রুম', note: 'ধাতব খটখট, টার্বোর হালকা শিস। কাছের, কাঁচা শব্দ।', lo: 46, hi: 84, cyl: 8, vary: .05, tau: .007, ring: [[130, 1], [410, .8], [980, .6], [1900, .35]], puff: 1, form: [[190, 1, 4], [700, 1, 4], [2100, 1.2, 5]], cut: [2600, 5200], rum: .35, air: .12, wash: 0, hum: .02, turbo: .012, vol: .6 },
+  { id: 'soft', bn: 'হালকা ইঞ্জিন, পানির শব্দ বেশি', note: 'ইঞ্জিন পেছনে থাকে, সামনে পানি কাটার শব্দ।', lo: 34, hi: 54, cyl: 12, vary: .02, tau: .018, ring: [[92, 1], [185, .7], [370, .4]], puff: .2, form: [[120, 1, 4]], cut: [600, 1000], rum: .35, air: .02, wash: .3, hum: .01, turbo: 0, vol: .6 },
+  { id: 'fast', bn: 'নতুন দ্রুতগামী লঞ্চ', note: 'মসৃণ আর উঁচু সুর, গতি বাড়লে টান বাড়ে।', lo: 58, hi: 112, cyl: 12, vary: .02, tau: .008, ring: [[120, 1], [290, .7], [610, .4]], puff: .35, form: [[230, 1, 4], [560, 1, 4]], cut: [900, 2000], rum: .3, air: .06, wash: .1, hum: .03, turbo: .006, vol: .8 },
+];
+function strokes(ac: BaseAudioContext, v: Voice, hz: number): AudioBuffer {
+  const sr = ac.sampleRate, n = Math.ceil(hz * 3.2 / v.cyl) * v.cyl, len = Math.round(sr * n / hz), b = ac.createBuffer(1, len, sr), d = b.getChannelData(0), tail = Math.round(sr * Math.min(.14, v.tau * 7)); let s = 4711 + v.cyl; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const cyl = Array.from({ length: v.cyl }, () => 1 + (R() - .5) * 2 * v.vary), env = new Float32Array(tail), tone = new Float32Array(tail); for (let j = 0; j < tail; j++) { const t = j / sr; env[j] = (1 - Math.exp(-t * 1800)) * Math.exp(-t / v.tau); for (const [f, k] of v.ring) tone[j] += k * Math.sin(6.2832 * f * t); }
+  for (let i = 0; i < n; i++) { const at = Math.round((i + (R() - .5) * .03) * sr / hz), A = cyl[i % v.cyl] * (.97 + R() * .06); let lp = 0; for (let j = 0; j < tail; j++) { lp += (R() * 2 - 1 - lp) * .35; d[((at + j) % len + len) % len] += A * env[j] * (tone[j] + lp * v.puff * 1.6); } }
+  let m = 0, q = 0; for (let i = 0; i < len; i++) m += d[i] / len; for (let i = 0; i < len; i++) { d[i] -= m; q += d[i] * d[i] / len; } const k = .2 / Math.sqrt(q); for (let i = 0; i < len; i++) d[i] = Math.tanh(d[i] * k * 1.5) / 1.5; return b;
+}
+export interface Engine { set(t: number, power: number, on: boolean, inside: boolean): void; stop(): void }
+export function engine(ac: BaseAudioContext, out: AudioNode, noise: AudioBuffer, v: Voice): Engine {
+  const G = (g: number, to: AudioNode) => { const n = ac.createGain(); n.gain.value = g; n.connect(to); return n; }, F = (type: BiquadFilterType, f: number, q: number, gain: number, to: AudioNode) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = gain; b.connect(to); return b; };
+  const src: (AudioBufferSourceNode | OscillatorNode)[] = [], all = G(0, out), cut = F('lowpass', v.cut[0], .5, 0, all); let chain: AudioNode = F('highpass', 32, .6, 0, cut); for (const [f, q, g] of v.form) chain = F('peaking', f, q, g, chain);
+  const mid = (v.lo + v.hi) / 2, buf = strokes(ac, v, mid), run = [1, 1.0045].map((k, i) => { let to: AudioNode = G(i ? .55 : .85, chain); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = i ? .35 : -.25; p.connect(to); to = p; } const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(to); s.start(0, i * 1.37); src.push(s); return { s, k }; });
+  const N = (type: BiquadFilterType, f: number, q: number, at: number) => { const g = G(0, all), s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.connect(F(type, f, q, 0, g)); s.start(0, at); src.push(s); return g; }, O = (type: OscillatorType) => { const o = ac.createOscillator(), g = G(0, all); o.type = type; o.connect(g); o.start(); src.push(o); return { o, g }; };
+  const rum = N('lowpass', 110, .5, .4), air = N('bandpass', 900, .4, 1.1), wash = N('bandpass', 480, .35, 2), hum = O('triangle'), turbo = O('sine');
+  return { stop() { all.gain.setTargetAtTime(0, ac.currentTime, .12); for (const s of src) s.stop(ac.currentTime + 1); }, set(t, power, on, inside) {
+    const hz = v.lo + (v.hi - v.lo) * Math.pow(power, .8), S = (p: AudioParam, x: number, k = .7) => p.setTargetAtTime(x, t, k); // a heavy engine takes its time
+    for (const r of run) S(r.s.playbackRate, hz / mid * r.k); S(all.gain, on ? v.vol * (.42 + power * .4) * (inside ? .7 : 1) : 0, .5); S(cut.frequency, (v.cut[0] + (v.cut[1] - v.cut[0]) * power) * (inside ? .45 : 1));
+    S(rum.gain, v.rum * (.5 + power * .5)); S(air.gain, v.air * (.3 + power * .7)); S(wash.gain, v.wash * (.15 + power * .85)); S(hum.o.frequency, hz * 4); S(hum.g.gain, v.hum); S(turbo.o.frequency, 900 + hz * 26); S(turbo.g.gain, v.turbo * power * power);
+  } };
+}
+export const HORNS: { id: string; bn: string; f: number[] }[] = [{ id: 'deep', bn: 'গভীর', f: [110, 138.6, 164.8, 220.5] }, { id: 'twin', bn: 'জোড়া', f: [174.6, 220, 261.6, 349.8] }, { id: 'air', bn: 'তীক্ষ্ণ', f: [311.1, 370, 466.2, 622.9] }];
+/** The horn. `bed` is everything that must make room for it: engine, water and rain sink while it sounds. */
+export function blow(ac: BaseAudioContext, out: AudioNode, bed: AudioParam | null, kind = 0, vol = 1, pitch = 1, len = 1.5) {
+  const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(), w = ac.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 2.2); w.curve = c; f.type = 'lowpass'; f.Q.value = .7; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(2600, t + .22);
+  const v = .5 * vol; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .1); g.gain.setValueAtTime(v, t + len); g.gain.exponentialRampToValueAtTime(.0008, t + len + .8); w.connect(f).connect(g).connect(out);
+  HORNS[kind].f.forEach((h, i) => { const o = ac.createOscillator(), a = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(h * pitch * .95, t); o.frequency.linearRampToValueAtTime(h * pitch, t + .18); a.gain.value = [.34, .28, .24, .12][i]; o.connect(a).connect(w); o.start(t); o.stop(t + len + .9); });
+  if (bed) { bed.cancelScheduledValues(t); bed.setTargetAtTime(1 - .78 * Math.min(1, vol), t, .05); bed.setTargetAtTime(1, t + len + .25, .45); }
+}

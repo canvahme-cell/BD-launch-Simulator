@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><title>লঞ্চের শব্দ পরীক্ষা</title>
+<meta name="claude:search" content="A sound test bench for a river launch game, in Bangla. Play six synthesised ship engine sounds at four speeds, sound three horns over them, set the engine loudness, and copy the chosen pair. Sky-blue page with a drawn double-decked launch. Also: soundboard, engine sound picker, ship horn test.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#8fd6e8,#0c3b4a);--bg:light-dark(#ffffff,#08222b);--ink:light-dark(#062a35,#eaf7fa);--river:light-dark(#0f6f86,#0a5266);--red:light-dark(#c9202e,#f0505c);--line:light-dark(#cfe4ea,#1d4654);--on:light-dark(#e2f5f9,#0f3a48);--soft:light-dark(#3c5b65,#a9c8d1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 'Baloo Da 2','Hind Siliguri','Noto Sans Bengali',sans-serif;overflow-x:clip;padding-bottom:190px}
+.wrap{max-width:860px;margin:auto;padding-inline:16px}
+header{background:var(--sky)}h1{font-size:clamp(32px,7vw,48px);line-height:1.1;margin:0;padding-top:24px;font-weight:800}header p{margin:6px 0 0;max-width:36em}
+header svg{display:block;width:100%;height:clamp(170px,34vw,260px)}
+h2{font-size:24px;line-height:1.2;margin:28px 0 8px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.v{display:grid;grid-template-columns:60px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:start;padding:12px;border-bottom:1px solid var(--line)}
+.v i{width:56px;height:56px;border-radius:50%;background:var(--river);color:#fff;display:grid;place-items:center}.v i svg{width:24px;fill:#fff}.v b{font-size:20px;line-height:1.25;display:block}.v small{font-size:16px;color:var(--soft);display:block}
+.v[aria-pressed=true]{background:var(--on)}.v[aria-pressed=true] i{background:var(--red)}
+.h{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.h button{min-height:64px;border:2px solid var(--line);border-radius:14px;font-weight:700}.h button[aria-pressed=true]{border-color:var(--red);background:var(--on)}
+label{display:block}input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+#pick{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--on);border-radius:14px;padding:14px 16px;margin-top:20px}#pick output{flex:1 1 200px;font-size:20px;font-weight:700}#copy{background:var(--river);color:#fff;border-radius:12px;min-height:48px;padding:0 20px;font-weight:700}
+#bar{position:fixed;inset:auto 0 0;background:#06313d;color:#fff;padding:10px 0 12px}#bar .wrap{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:12px;align-items:center}#spd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:14px;overflow:hidden;background:#0d4856}#spd button{min-height:56px;font-weight:700}#spd button[aria-pressed=true]{background:#ffd24a;color:#1f1a00}#now{grid-column:1/-1;font-size:15px}
+#horn{width:84px;height:84px;border-radius:50%;background:#d3222f;color:#fff;font-weight:800;font-size:20px;border:4px solid #fff}#horn:active{transform:scale(.95)}
+</style></head><body>
+<header><div class="wrap"><h1>লঞ্চের শব্দ পরীক্ষা</h1><p>একটা ইঞ্জিনে চাপুন, নিচে গতি বদলান, চলতে চলতেই হর্ন দিন। যেটা আসল লঞ্চের মতো লাগে, তার নম্বর আমাকে জানান।</p></div>
+<svg viewBox="0 0 900 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 150q120-26 260-12t300-8 340 6v124H0z" fill="#4f9a6b"/><path d="M0 178h900v82H0z" fill="#0f6f86"/><g><path d="M150 176h590l42-32h22l-36 72q-6 10-20 10H196q-16 0-22-12z" fill="#1b4fa3"/><path d="M157 190h625l-6 11H163z" fill="#fff"/><path d="M172 136h588v40H168zM190 94h520v36H186zM214 56h420v32H210z" fill="#fff"/><path d="M166 130h604l-8 7H166zM184 88h536l-7 7H184zM206 50h444l-8 7H206z" fill="#c9202e"/><path d="M182 146h560v17H182zM200 104h496v15H200z" fill="#14505f"/><path d="M226 65h330v13H226zM572 62h56v17h-56z" fill="#14505f"/><path d="M262 16h34v34h-34zM322 16h34v34h-34z" fill="#1c1c1e"/><path d="M262 25h34v8h-34zM322 25h34v8h-34z" fill="#c9202e"/><path d="M640 56V14" stroke="#1c1c1e" stroke-width="4"/><path d="M640 14h-36v20h36z" fill="#006a4e"/><circle cx="624" cy="24" r="6" fill="#f42a41"/></g><path d="M0 214q40-10 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0v46H0z" fill="#0c5d71"/><path d="M60 208q40 14 110 6M790 204q30 12 90 6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></svg></header>
+<main class="wrap"><h2>ইঞ্জিন</h2><div id="list"></div><h2>হর্ন</h2><div class="h" id="horns"></div>
+<h2><label for="vol">ইঞ্জিনের জোর: <span id="vt"></span></label></h2><input type="range" id="vol" min="20" max="150" step="10" value="100">
+<div id="pick"><output id="out"></output><button id="copy">কপি করুন</button></div></main>
+<div id="bar"><div class="wrap"><div id="now" aria-live="polite">ওপরের একটা ইঞ্জিনে চাপ দিলে শব্দ শুরু হবে</div><div id="spd"></div><button id="horn">হর্ন</button></div></div>
+<script>/*VOICE*/</script>
+<script>{
+const $=i=>document.getElementById(i),bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]),L=['ক','খ','গ'],SP=[['থামা',0],['ধীরে',.33],['আধা',.66],['পূর্ণ',1]];
+let s={v:0,h:0,sp:1,vol:100};try{Object.assign(s,JSON.parse(localStorage.launchSound||'{}'))}catch{}
+let ac,master,bed,noise,eng=null;
+const play='<svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg>',stop='<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>';
+function boot(){if(!ac){ac=new AudioContext();master=ac.createGain();master.gain.value=.8;const c=ac.createDynamicsCompressor();master.connect(c);c.connect(ac.destination);bed=ac.createGain();bed.connect(master);noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}ac.resume().catch(()=>{})}
+let amp;const feed=()=>eng&&eng.set(ac.currentTime,SP[s.sp][1],true,false);
+function toggle(i){boot();const same=eng&&s.v===i;if(eng){eng.stop();eng=null}s.v=i;if(!same){amp=ac.createGain();amp.gain.value=s.vol/100;amp.connect(bed);eng=VOICE.engine(ac,amp,noise,VOICE.VOICES[i]);feed()}draw()}
+function horn(){boot();VOICE.blow(ac,master,bed.gain,s.h,1,1,1.6)}
+const text=()=>`ইঞ্জিন ${bn(s.v+1)}, হর্ন ${L[s.h]}, জোর ${bn(s.vol)}%`;
+function draw(){document.querySelectorAll('.v').forEach((b,i)=>{const on=!!eng&&s.v===i;b.setAttribute('aria-pressed',on);b.querySelector('i').innerHTML=on?stop:play});document.querySelectorAll('#horns button').forEach((b,i)=>b.setAttribute('aria-pressed',s.h===i));document.querySelectorAll('#spd button').forEach((b,i)=>b.setAttribute('aria-pressed',s.sp===i));$('vt').textContent=bn(s.vol)+'%';$('out').textContent=text();$('now').textContent=eng?`চলছে: ${bn(s.v+1)}. ${VOICE.VOICES[s.v].bn}`:'ওপরের একটা ইঞ্জিনে চাপ দিলে শব্দ শুরু হবে';try{localStorage.launchSound=JSON.stringify(s)}catch{}}
+$('list').innerHTML=VOICE.VOICES.map((v,i)=>`<button class="v" id="v${i}"><i></i><span><b>${bn(i+1)}. ${v.bn}</b><small>${v.note}</small></span></button>`).join('');
+$('horns').innerHTML=VOICE.HORNS.map((h,i)=>`<button id="h${i}">${L[i]}. ${h.bn}</button>`).join('');
+$('spd').innerHTML=SP.map((q,i)=>`<button id="s${i}">${q[0]}</button>`).join('');
+VOICE.VOICES.forEach((_,i)=>$('v'+i).onclick=()=>toggle(i));VOICE.HORNS.forEach((_,i)=>$('h'+i).onclick=()=>{s.h=i;draw();horn()});SP.forEach((_,i)=>$('s'+i).onclick=()=>{s.sp=i;draw();feed()});
+$('horn').onclick=horn;$('vol').value=s.vol;$('vol').oninput=e=>{s.vol=+e.target.value;if(amp)amp.gain.setTargetAtTime(s.vol/100,ac.currentTime,.05);draw()};
+$('copy').onclick=()=>navigator.clipboard.writeText(text()).then(()=>{$('copy').textContent='কপি হয়েছে';setTimeout(()=>$('copy').textContent='কপি করুন',1500)}).catch(()=>{$('copy').textContent='লেখাটা চেপে কপি করুন'});
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});draw();
+}</script></body></html>

@@ -90,3 +90,4 @@ Depth, tide height and current are estimates made for the game, not survey data.
 - **Ferries and fishermen** (`src/craft.ts`): ferry boats cross near the ghats; fishermen cast, haul and mend. Limbs move in the vertex shader.
 - **Bridges** (`src/span.ts`): traffic, train and walkers also run in the vertex shader, so they cost the game loop nothing.
 - **Engine sound** (`src/diesel.ts`): two synthesised six-cylinder engines a hair apart in speed. No recordings.
+- **Sound lab** (`src/voice.ts`, `lab/`): six engine voices and three horns to choose from. `lab/page.html` is the listening page (put the esbuild bundle of `src/voice.ts` in place of `/*VOICE*/`); `node lab/measure.cjs DIR` checks loudness and that nothing flutters at 3 to 18 Hz. The game still runs `src/diesel.ts` until a voice is chosen; the horn already comes from `voice.ts` and lowers the engine while it sounds.
