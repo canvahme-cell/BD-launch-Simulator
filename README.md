@@ -113,3 +113,5 @@ Depth, tide height and current are estimates made for the game, not survey data.
 ## Ghats and liveries
 
 `src/setting.ts` gives every terminal its own landing stage (`LOOK`: hull, roof, posts, covered or stayed gangway, bills, pontoon house) and its own surroundings (`SET`: shops, bazaar, sandbags, concrete blocks, rain trees, palms, hyacinth, dinghies, barges, mosque, mast). They were modelled by hand after looking at the places on Google Maps in January 2027; no image or map data is copied, sizes and the exact position of each shop are estimates. Ghats without an entry share one of five village settings. Surroundings are built a frame after the ghat and hidden when far away. `src/ship.ts` paints the main-deck plating of each launch look (waves, turquoise band, lozenges); these patterns are inspired by real launches, not exact copies of each named vessel.
+
+Koralia (`koralia()`), Banaripara and Bhandaria follow visitors' photographs found under their Bengali names: Koralia has a single raked pontoon with a tin shed, so only one launch lies there.
