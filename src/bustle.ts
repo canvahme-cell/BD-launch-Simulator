@@ -6,7 +6,7 @@ import { solidMat } from './ship';
 import type { Ghat } from './props';
 /** A porter's round: from the landing down the gangway to the launch and back. */
 interface Leg { x: number; y: number; z: number }
-function rickshaw() {
+export function rickshaw() {
   const g = new Geo(), C = ['#c8202f', '#f2c14a', '#1f8a70']; const wheel = (x: number, z: number) => { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = (i + 1) / 12 * 6.283; g.bar([x + Math.cos(a) * .36, .38 + Math.sin(a) * .36, z], [x + Math.cos(b) * .36, .38 + Math.sin(b) * .36, z], .035, '#1b1b1b'); if (i % 2) g.bar([x, .38, z], [x + Math.cos(a) * .35, .38 + Math.sin(a) * .35, z], .012, '#c9ced0'); } };
   wheel(-.6, .52); wheel(-.6, -.52); wheel(1.25, 0); g.bar([-.5, .6, 0], [.95, .75, 0], .05, C[0]); g.bar([1.25, .4, 0], [1.05, 1.15, 0], .04, '#444'); g.bar([1.05, 1.15, -.28], [1.05, 1.15, .28], .03, '#999'); g.box(.5, .98, 0, .3, .1, .22, '#222'); g.box(-.55, .8, 0, .8, .32, 1, C[0]); g.box(-.6, 1.02, 0, .6, .12, .92, '#f0e6cc'); g.box(-.15, .62, 0, .5, .05, .9, C[1]);
   for (let k = 0; k < 6; k++) { const t = 1 + k * .38, u = t + .38, P = (q: number, z: number) => [-.5 + Math.cos(q) * .78, 1.12 + Math.sin(q) * .85, z]; g.quad(P(t, -.56), P(t, .56), P(u, .56), P(u, -.56), C[k % 3]); g.quad(P(t, .56), P(t, -.56), P(u, -.56), P(u, .56), C[k % 3]); }

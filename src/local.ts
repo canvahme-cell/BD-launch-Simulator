@@ -13,7 +13,7 @@ const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), nm 
 /** What a ghat thinks of your launches, 1 to 5. Punctual calls raise it, and with it the crowd waiting for you. */
 export const fame = (id: string) => S.gr[id] ?? 3; export const rate = (id: string, d: number) => { S.gr[id] = Math.round(cl(fame(id) + d, 1, 5) * 100) / 100; };
 const rush = (h: number) => { h = (h + 24) % 24; return h > 15.5 && h < 21.5 ? 1.45 : h > 5.5 && h < 9.5 ? 1.25 : h > 22 || h < 4.5 ? .45 : .85; };
-const town = (id: string) => { const b = (geo.real[id]?.length || 0) / 6; return (GHATS[id].halt ? 16 : 34 + GHATS[id].size * 26) * (.75 + Math.min(1, b / 320) * .7); };
+const town = (id: string) => { const b = geo.real[id] || 0; return (GHATS[id].halt ? 16 : 34 + GHATS[id].size * 26) * (.75 + Math.min(1, b / 320) * .7); };
 /** People waiting for a launch this hour. */
 export const waiting = (id: string, h = H.hour()) => Math.round(town(id) * rush(h) * (.45 + fame(id) * .19) * (.8 + hash(id + S.days + Math.floor(h / 2)) * .45) * (S.eid ? 1.8 : 1) * (1.3 - .3 * S.price ** 2) * (1 + (S.ghat[id] || 0) * .08));
 const perKm = (id: string) => C.income(id, 1) / Math.max(1, C.heads(id)) * 1.18; export const fare = (ship: string, km: number) => Math.max(12, Math.round(perKm(ship) * (km + 2.5) * S.price / 5) * 5);

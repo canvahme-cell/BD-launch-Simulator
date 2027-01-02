@@ -5,7 +5,12 @@ import * as THREE from 'three';
 
 export interface Bridge { x: number; z: number; a: number; l: number; r: number; rail: boolean; name: string | null }
 interface World { dx: number; dy: number; T: number; w: number; h: number; tiles: string[]; fine: string[]; marks: number[]; ero: number[]; ghats: Record<string, number[]>; routes: Record<string, (string | number)[]>; alt: Record<string, number[]>; bridges: Bridge[] }
-export let real: Record<string, number[]> = {};
+/** How many buildings stand near each ghat: what the local trade goes by. */
+export let real: Record<string, number> = {};
+/** What is surveyed within a kilometre of a ghat, as tools/townpack.py writes it. */
+export type Mark = [string, number, number, number, string, number]; export interface TownData { b: number[]; r: number[][]; w: number[][]; g: unknown[]; p: Mark[]; m: number[] }
+export const towns: Record<string, TownData> = {}; const asked = new Map<string, number>(); export let townN = 0; export const noTown = new Set<string>();
+export function townOf(id: string): TownData | null { if (towns[id]) return towns[id]; const t = performance.now(); if (!(t - (asked.get(id) ?? -1e9) < 20000)) { asked.set(id, t); fetch(`./geo/t/${id}.json`).then(r => { if (!r.ok) throw Error(id); return r.json(); }).then(d => { const k = Object.keys(towns); if (k.length > 7) { delete towns[k[0]]; asked.delete(k[0]); } towns[id] = d; townN++; noTown.delete(id); }).catch(() => { noTown.add(id); /* the random town stands in until it comes */ }); } return null; }
 export let W: World;
 export const N = 768; // window texture: 3x3 tiles
 type Tile = { a: Uint8Array; b: Uint8Array };

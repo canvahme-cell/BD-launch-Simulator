@@ -55,3 +55,6 @@ i.n{display:inline-grid;place-items:center;min-width:20px;height:20px;border-rad
 .tabs{display:flex;gap:6px}.tabs button{flex:1;padding:9px 6px;min-height:42px}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:560px){.t4{display:grid;grid-template-columns:repeat(4,auto);gap:5px}.t4 button{padding:9px 6px;font-size:14.5px}.rw{flex-wrap:wrap}.veil{place-items:end center;padding:8px}.veil.side .pane{max-height:56%}.code{font-size:52px}#menu{bottom:8vh}}
 @media(max-height:480px){.dim.sm{display:none}#menu h1{font-size:64px}#menu p{margin:2px 0 10px}}
+
+/* the walk through the bazaar: a low strip, so that the street stays in view */
+#bar:has(#rw){padding:7px 12px;gap:8px 10px}#bar:has(#rw) span{font-size:15px;font-weight:700}#bar:has(#rw) input{width:min(32vw,230px);min-width:0}#bar:has(#rw) button{min-height:36px;padding:4px 12px}@media(min-width:561px){#bar:has(#rw){flex-wrap:nowrap}}@media(max-width:560px){#bar:has(#rw) span{width:100%;text-align:center}}

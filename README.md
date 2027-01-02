@@ -17,7 +17,7 @@ npm run build     # dist/ ফোল্ডার যেকোনো স্ট্�
 - হাতে করা সংশোধন (`tools/cover.py`): সদরঘাটে নোঙর করা লঞ্চ ও নদীর ওপরের সেতু ডেটায় "দালান" হিসেবে ছিল, সেগুলো পানি করা হয়েছে।
 - ঘাটের অবস্থান আনুমানিক এবং নিকটতম পাড়ে বসানো। নদীর গভীরতার ডেটা নেই, তাই ডুবোচর নেই।
 
-- ঘাটের আশপাশের দালান (`public/geo/ghats.json`): OpenStreetMap contributors, Google Open Buildings, Microsoft (Overture Maps হয়ে)। জায়গা ও আকার আসল; যেগুলোর তলার সংখ্যা ডেটায় নেই সেখানে উচ্চতা আন্দাজ।
+- ঘাটের আশপাশের দালান (`public/geo/t/`): OpenStreetMap contributors, Google Open Buildings, Microsoft (Overture Maps হয়ে)। জায়গা ও আকার আসল; যেগুলোর তলার সংখ্যা ডেটায় নেই সেখানে উচ্চতা আন্দাজ।
 - টার্মিনালের চেহারা (`src/props.ts`, `terminal`) সংবাদ ও সরকারি পাতার বর্ণনা ধরে আঁকা, মাপা নকশা নয়। মনপুরায় দালানের ডেটা নেই।
 
 ডেটা আবার বানাতে একটি আলাদা কাজের ফোল্ডারে ক্রমানুসারে চালান: `tools/cover.py`, `tools/bridges.py 0 2`, `tools/bridges.py 1 2`, `tools/route.py`, `tools/pack.py . <repo>/public/geo`
@@ -109,6 +109,15 @@ Depth, tide height and current are estimates made for the game, not survey data.
 - **Collisions** are always on, also with the helmsman at speed. A hard blow locks the two ships together (`lockUp`); going astern frees them. Traffic is never removed within 1.5 km of the player.
 - **Telegraph**: a lever to drag; the gong rings the order and the engine room answers a second later.
 - **Radar** (`Ppi` in `src/bridge.ts`) shows only things that exist in the scene, painted as the beam passes; land hides what lies behind it. There is no random clutter.
+
+## The kilometre behind each ghat
+
+`src/town.ts` builds what stands within a kilometre of the nearest ghat from `public/geo/t/<ghat>.json`: about 77,000 footprints in all, roads, ponds, markets, schools, mosques, temples, hospitals, tanks and masts. The "বাজার" button on the dock screen walks from the ghat into the bazaar.
+
+- Surveyed: where buildings, roads and ponds are and their size, and where the listed public places are, with their names. Maps of small places are incomplete, and a listed point can be wrong. Monpura has nothing mapped near its ghat, so only a path is drawn.
+- Estimated or ours: most floor counts, which houses are shops, the shop signs (general trades, no real businesses), all facades. A house the survey puts on a road is moved back by up to 6 m. A house between two ghats belongs to the nearer one. Large towns are capped at 3300 buildings a ghat.
+- Made with `tools/town.py` (fetch) and `tools/townpack.py` (pack).
+- Data: © OpenStreetMap contributors (ODbL), Google Open Buildings (CC BY 4.0), Microsoft building footprints (ODbL), through Overture Maps Foundation.
 
 ## Ghats and liveries
 
