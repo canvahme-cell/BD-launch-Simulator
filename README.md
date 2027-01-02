@@ -109,3 +109,7 @@ Depth, tide height and current are estimates made for the game, not survey data.
 - **Collisions** are always on, also with the helmsman at speed. A hard blow locks the two ships together (`lockUp`); going astern frees them. Traffic is never removed within 1.5 km of the player.
 - **Telegraph**: a lever to drag; the gong rings the order and the engine room answers a second later.
 - **Radar** (`Ppi` in `src/bridge.ts`) shows only things that exist in the scene, painted as the beam passes; land hides what lies behind it. There is no random clutter.
+
+## Ghats and liveries
+
+`src/setting.ts` gives every terminal its own landing stage (`LOOK`: hull, roof, posts, covered or stayed gangway, bills, pontoon house) and its own surroundings (`SET`: shops, bazaar, sandbags, concrete blocks, rain trees, palms, hyacinth, dinghies, barges, mosque, mast). They were modelled by hand after looking at the places on Google Maps in January 2027; no image or map data is copied, sizes and the exact position of each shop are estimates. Ghats without an entry share one of five village settings. Surroundings are built a frame after the ghat and hidden when far away. `src/ship.ts` paints the main-deck plating of each launch look (waves, turquoise band, lozenges); these patterns are inspired by real launches, not exact copies of each named vessel.

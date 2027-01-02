@@ -5,6 +5,7 @@ import { Geo, canvas, rng, FONT } from './mesh';
 import { GHATS } from './data';
 import { solidMat, glow, nightMats, person } from './ship';
 import { fabric, life } from './span';
+import { stage } from './setting';
 const LIT = /* glsl */`vec3 lit(vec3 c,vec3 n){float d=dot(n,uSun);return c*(uAmb*(.75+.3*n.y)+uSunC*(max(d,0.)*.75+max(d+.4,0.)*.12)*.55);}`;
 const TAIL = `
 #include <tonemapping_fragment>
@@ -225,14 +226,7 @@ function clutter(S: Geo, w: number, seed: number, big: number) {
 }
 export function makeGhat(id: string, lo = 0, hi = 0): Ghat {
   const [x, z, nx, nz] = geo.W.ghats[id], g = GHATS[id], S = new Geo(), big = g.size, half = big === 3 ? 190 : 42 + big * 14, from = Math.min(-half, lo), to = Math.max(half, hi), grp = new THREE.Group();
-  for (let a = from; a < to - 1; a += 38) { // pontoons
-    const c = a + 19; S.box(c, .55, 13, 36.6, 1.7, 14, '#3f4a4d'); S.box(c, 1.45, 13, 36.8, .16, 14.2, '#77796f');
-    for (let i = -1; i <= 1; i++) { S.box(c + i * 13, 3.2, 8, .22, 3.5, .22, '#d8dcd6'); S.box(c + i * 13, 3.2, 17, .22, 3.5, .22, '#d8dcd6'); }
-    S.box(c, 5.05, 12.4, 36, .14, 11.8, id === 'barishal' ? '#8d979b' : id === 'patuakhali' ? '#a9aca6' : id === 'dhaka' ? '#b08a3e' : '#2f7f63'); S.box(c, 5.0, 18.3, 36, .5, .1, '#c8202f'); for (let i = 0; i < 6; i++) S.cyl(c - 15 + i * 6, 1.5, 19.3, .22, .22, .75, '#e5b021', 6);
-    for (let i = 0; i < 5; i++) S.cyl(c - 15 + i * 7.4, .3, 20.2, .62, .62, .9, '#171717', 7);
-    if (id === 'barishal') { S.box(c, 5, -3, 6, .16, 21, '#2f8fd0'); for (const s of [-2.6, 2.6]) for (let k = 0; k < 6; k++) { const z = -12 + k * 3.7; S.box(c + s, 3.3, z, .16, 3.4, .16, '#1f6fc0'); if (k < 5) { S.bar([c + s, 4.8, z], [c + s, 1.8, z + 1.85], .07, '#1f6fc0'); S.bar([c + s, 1.8, z + 1.85], [c + s, 4.8, z + 3.7], .07, '#1f6fc0'); } } }
-    S.box(c, 1.6, -3, 5, .22, 20, '#8a8c84'); for (const s of [-2.5, 2.5]) S.box(c + s, 2.2, -3, .12, 1.1, 20, '#e8c23a');
-  }
+  for (let a = from; a < to - 1; a += 38) stage(S, a + 19, id); // pontoons
   for (let i = 0; i < big * 7; i++) { const a = (i / (big * 7) - .5) * half * 1.7; S.box(a, 2.1, 15 + (i % 3), 1.1, 1, 1, ['#a8743c', '#3c7f8d', '#b8483c'][i % 3], i); S.cyl(a + 1.7, 1.55, 14 + (i % 2) * 2, .45, .5, .7, '#d8c49a', 7); }
   const { th, tz } = terminal(S, id); clutter(S, big === 3 ? 280 : ['monpura', 'hatiya', 'rangabali'].includes(id) ? 52 : 84, x | 0, big);
   const m = new THREE.Mesh(S.done(), solidMat()); m.receiveShadow = m.castShadow = true; grp.add(m);
@@ -246,7 +240,7 @@ export function makeGhat(id: string, lo = 0, hi = 0): Ghat {
   grp.add(cr); grp.rotation.y = Math.atan2(nx, nz);
   const gang: number[] = []; for (let a = from; a < to - 1; a += 38) gang.push(a + 19); return { id, x, z, nx, nz, grp, crowd: cr, len: half, lo: from, hi: to + 0, way: { x: gang, w: 5, top: 1.55, land: 2.05, z0: -13, z1: 6.5, zl: -15 } };
 }
-export function freeGroup(o: THREE.Object3D) { o.traverse(q => { const m = q as THREE.Mesh; if (m.geometry) m.geometry.dispose(); const mt = m.material as any; if (mt && mt !== solidMat()) { mt.map && mt.map !== glow() && mt.map.dispose(); const i = nightMats.indexOf(mt); if (i >= 0) nightMats.splice(i, 1); mt.dispose(); } }); o.removeFromParent(); }
+export function freeGroup(o: THREE.Object3D) { o.traverse(q => { const m = q as THREE.Mesh; if (m.geometry) m.geometry.dispose(); const mt = m.material as any; if (mt && mt !== solidMat() && !mt.userData?.keep) { mt.map && mt.map !== glow() && mt.map.dispose(); const i = nightMats.indexOf(mt); if (i >= 0) nightMats.splice(i, 1); mt.dispose(); } }); o.removeFromParent(); }
 // ---- bridges, at surveyed positions
 export interface Span { b: geo.Bridge; grp: THREE.Group; piers: { x: number; z: number }[] }
 export const pierList = (b: geo.Bridge) => { const p: { x: number; z: number; t: number }[] = [], sp = /পায়রা/.test(b.name || '') ? 130 : 58, c = Math.cos(b.a), s = Math.sin(b.a); // a wide navigation span sits over the channel
