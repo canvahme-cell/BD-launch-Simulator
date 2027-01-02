@@ -123,6 +123,8 @@ export function water0(x: number, z: number): number {
   const d = D(), o = (j * N + i) * 4, a = u - i, b = v - j;
   return ((d[o] * (1 - a) + d[o + 4] * a) * (1 - b) + (d[o + N * 4] * (1 - a) + d[o + N * 4 + 4] * a) * b) / 255;
 }
+/** Is the map loaded here? */
+export const inside = (x: number, z: number) => x > win.x + W.dx * 2 && z > win.z + W.dy * 2 && x < win.x + (N - 3) * W.dx && z < win.z + (N - 3) * W.dy;
 /** The tide moves the shoreline: added to the water fraction here and in the shaders. */
 export let tide = 0; export const setTide = (v: number) => { tide = v; };
 /** How high the river stands this season, 0 in winter to 1 in the rains: the bare chars go under. */

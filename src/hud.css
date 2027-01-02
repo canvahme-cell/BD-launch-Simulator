@@ -72,3 +72,4 @@
 .helm:not(.side) #spd{display:none}.helm:not(.side) #lim{left:var(--l);bottom:calc(var(--b) + 6px)}.helm #toast{bottom:auto;top:calc(var(--t) + 100px)}
 @media(max-width:560px){#hm{left:var(--l);top:calc(var(--t) + 148px);transform:none;flex-direction:column;align-items:flex-start}.helm #toast{top:calc(var(--t) + 240px)}}
 .avatar #toast{bottom:auto;top:calc(var(--t) + 62px)}@media(max-width:560px){.avatar #toast{top:calc(var(--t) + 330px)}}
+@media(max-width:560px){#horn{bottom:calc(var(--b) + 54px)}}

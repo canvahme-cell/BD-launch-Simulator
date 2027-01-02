@@ -125,6 +125,10 @@ Depth, tide height and current are estimates made for the game, not survey data.
 - `src/deck.ts` fits out the passenger decks (tea stall, mats, life jackets, fans, benches, notices) and `settle()` makes sure nobody is set down inside anybody else.
 - `dodge()` and `part()` in `src/walk.ts` are how people walk: the avatar and the strollers see a metre and a half ahead, take the smallest turn that is clear, turn a shoulder where it is tight, and stop when there is no way; those standing step aside for the avatar (`makeWay()` in `src/main.ts`).
 
+## Finding the way back
+
+`src/pilot.ts` is what the helmsman uses when he is given the wheel away from the route: a shortest-path search over the loaded water map (35 m cells, up to 6.5 km each way, dearer close to a bank) to the point of the route that leaves the least left to sail. If no water joins the two he hands the wheel back and says so. If she is aground he backs her off first. Dry land stops a keel for everybody (`hard` in `sim()`). High speed by hand (up to ×16) has no helper at all: no steering, slowing or braking.
+
 ## Ghats and liveries
 
 `src/setting.ts` gives every terminal its own landing stage (`LOOK`: hull, roof, posts, covered or stayed gangway, bills, pontoon house) and its own surroundings (`SET`: shops, bazaar, sandbags, concrete blocks, rain trees, palms, hyacinth, dinghies, barges, mosque, mast). They were modelled by hand after looking at the places on Google Maps in January 2027; no image or map data is copied, sizes and the exact position of each shop are estimates. Ghats without an entry share one of five village settings. Surroundings are built a frame after the ghat and hidden when far away. `src/ship.ts` paints the main-deck plating of each launch look (waves, turquoise band, lozenges); these patterns are inspired by real launches, not exact copies of each named vessel.
