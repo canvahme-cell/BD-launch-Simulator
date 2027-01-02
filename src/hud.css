@@ -66,3 +66,9 @@
 #bw em{font:700 15px/1 "Hind Siliguri";font-style:normal}
 @media(max-width:560px){#cams{grid-template-columns:1fr 1fr}#cams>b{grid-column:1/3}#cams button{min-height:38px;padding:6px 10px}#cams button span{display:none}}
 @media(max-height:480px){.ppi #radar{width:112px;height:112px}.ppi #trip{left:calc(var(--l) + 122px);width:min(18vw,170px)}.ppi #lft{top:calc(var(--t) + 116px)}}
+/* the master's bridge: the wheel and compass stand in the room itself, so the flat ones step aside */
+#hm{display:none;position:fixed;left:50%;top:calc(var(--t) + 54px);transform:translateX(-50%);gap:8px;z-index:3}.helm #hm{display:flex}#hm button{min-height:36px;padding:6px 14px;border:0;border-radius:18px;background:#0b2526d9;color:#fff;font:600 13.5px "Hind Siliguri",sans-serif;white-space:nowrap}#hm button[hidden]{display:none}#hma.on{background:#ffb81c;color:#2b1a00}
+.helm:not(.side) #wheel,.helm #dash,body.moored #hm,.ashore #hm{display:none}
+.helm:not(.side) #spd{display:none}.helm:not(.side) #lim{left:var(--l);bottom:calc(var(--b) + 6px)}.helm #toast{bottom:auto;top:calc(var(--t) + 100px)}
+@media(max-width:560px){#hm{left:var(--l);top:calc(var(--t) + 148px);transform:none;flex-direction:column;align-items:flex-start}.helm #toast{top:calc(var(--t) + 240px)}}
+.avatar #toast{bottom:auto;top:calc(var(--t) + 62px)}@media(max-width:560px){.avatar #toast{top:calc(var(--t) + 330px)}}

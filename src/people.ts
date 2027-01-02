@@ -4,7 +4,7 @@ import { U } from './env';
 /** Jointed, animated people in one draw call. The vertex shader bends every limb from a pose number, so nothing is skinned on the CPU. */
 export const POSE = { stand: 0, walk: 1, eat: 2, cards: 3, sell: 4, steer: 5, sit: 6, lean: 7, wave: 8 } as const;
 export type Pose = keyof typeof POSE;
-export interface Actor { pose: Pose; x: number; y: number; z: number; rot: number; look: number; ph?: number; amp?: number }
+export interface Actor { pose: Pose; x: number; y: number; z: number; rot: number; look: number; ph?: number; amp?: number; /** place in the cast that shows them, or -1 */ i?: number; hid?: boolean; /** where they stand of their own accord */ hx?: number; hz?: number; roams?: boolean }
 // part ids: 0 trunk 1 head 2/3 upper arm L/R 4/5 forearm 6/7 thigh 8/9 shin 10 food cone 11 cards 12 skirt 13 long hair or scarf
 const HIP = .84, KNEE = .43, SH = 1.36, EL = 1.09;
 function body() {
@@ -66,7 +66,7 @@ function dress(look: number) { const v = look >= 200 ? 2 : look >= 100 ? 1 : 0, 
 export class Cast {
   mesh: THREE.InstancedMesh; list: Actor[] = []; private a: Record<string, THREE.InstancedBufferAttribute> = {}; private M = new THREE.Matrix4();
   constructor(cap = 64) { geo ||= body(); const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); for (const [k, n] of [['iP', 4], ['iT', 3], ['iL', 3], ['iS', 3]] as const) g.setAttribute(k, this.a[k] = new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n)); this.mesh = new THREE.InstancedMesh(g, mat, cap); this.mesh.frustumCulled = false; this.mesh.count = 0; }
-  set(list: Actor[]) { this.list = list.slice(0, this.mesh.instanceMatrix.count); this.mesh.count = this.list.length; this.list.forEach((_, i) => this.put(i, true)); }
-  put(i: number, all = false) { const p = this.list[i]; this.M.makeRotationY(-p.rot).setPosition(p.x, p.y, p.z); this.mesh.setMatrixAt(i, this.M); this.mesh.instanceMatrix.needsUpdate = true; const d = dress(p.look); this.a.iP.setXYZW(i, POSE[p.pose], p.ph ?? i * 1.7, p.amp ?? 6.2, d.v); this.a.iP.needsUpdate = true; if (all) { const c = new THREE.Color(); c.set(d.t); this.a.iT.setXYZ(i, c.r, c.g, c.b); c.set(d.l); this.a.iL.setXYZ(i, c.r, c.g, c.b); c.set(d.s); this.a.iS.setXYZ(i, c.r, c.g, c.b); for (const k of ['iT', 'iL', 'iS']) this.a[k].needsUpdate = true; } }
+  set(list: Actor[]) { for (const p of this.list) p.i = -1; this.list = list.slice(0, this.mesh.instanceMatrix.count); this.mesh.count = this.list.length; this.list.forEach((p, i) => { p.i = i; this.put(i, true); }); }
+  put(i: number | undefined, all = false) { if (i === undefined || i < 0) return; const p = this.list[i]; if (!p) return; this.M.makeRotationY(-p.rot).setPosition(p.x, p.hid ? -99 : p.y, p.z); this.mesh.setMatrixAt(i, this.M); this.mesh.instanceMatrix.needsUpdate = true; const d = dress(p.look); this.a.iP.setXYZW(i, POSE[p.pose], p.ph ?? i * 1.7, p.amp ?? 6.2, d.v); this.a.iP.needsUpdate = true; if (all) { const c = new THREE.Color(); c.set(d.t); this.a.iT.setXYZ(i, c.r, c.g, c.b); c.set(d.l); this.a.iL.setXYZ(i, c.r, c.g, c.b); c.set(d.s); this.a.iS.setXYZ(i, c.r, c.g, c.b); for (const k of ['iT', 'iL', 'iS']) this.a[k].needsUpdate = true; } }
 }
 void rng;

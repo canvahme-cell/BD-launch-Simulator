@@ -119,6 +119,12 @@ Depth, tide height and current are estimates made for the game, not survey data.
 - Made with `tools/town.py` (fetch) and `tools/townpack.py` (pack).
 - Data: © OpenStreetMap contributors (ODbL), Google Open Buildings (CC BY 4.0), Microsoft building footprints (ODbL), through Overture Maps Foundation.
 
+## Inside the launch
+
+- `src/helm.ts` fits out the master's bridge: a wheel you can take hold of where it stands, telegraph, radar, chart plotter, compass, rudder angle, speed, rpm and depth, all showing live values. It is drawn only while someone stands in it, and the roof ahead of the glass (`ship.veil`) is then left out, so the view is straight ahead. Swipe to look round; the button under the title gives the wheel to the autopilot or takes it back, and turning the wheel takes it back too.
+- `src/deck.ts` fits out the passenger decks (tea stall, mats, life jackets, fans, benches, notices) and `settle()` makes sure nobody is set down inside anybody else.
+- `dodge()` and `part()` in `src/walk.ts` are how people walk: the avatar and the strollers see a metre and a half ahead, take the smallest turn that is clear, turn a shoulder where it is tight, and stop when there is no way; those standing step aside for the avatar (`makeWay()` in `src/main.ts`).
+
 ## Ghats and liveries
 
 `src/setting.ts` gives every terminal its own landing stage (`LOOK`: hull, roof, posts, covered or stayed gangway, bills, pontoon house) and its own surroundings (`SET`: shops, bazaar, sandbags, concrete blocks, rain trees, palms, hyacinth, dinghies, barges, mosque, mast). They were modelled by hand after looking at the places on Google Maps in January 2027; no image or map data is copied, sizes and the exact position of each shop are estimates. Ghats without an entry share one of five village settings. Surroundings are built a frame after the ghat and hidden when far away. `src/ship.ts` paints the main-deck plating of each launch look (waves, turquoise band, lozenges); these patterns are inspired by real launches, not exact copies of each named vessel.
