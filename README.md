@@ -127,7 +127,7 @@ Depth, tide height and current are estimates made for the game, not survey data.
 
 ## Finding the way back
 
-`src/pilot.ts` is what the helmsman uses when he is given the wheel away from the route: a shortest-path search over the loaded water map (35 m cells, up to 6.5 km each way, dearer close to a bank) to the point of the route that leaves the least left to sail. If no water joins the two he hands the wheel back and says so. If she is aground he backs her off first. Dry land stops a keel for everybody (`hard` in `sim()`). High speed by hand (up to ×16) has no helper at all: no steering, slowing or braking.
+`src/pilot.ts` is what the helmsman uses when he is given the wheel away from the route: a shortest-path search over the loaded water map (35 m cells, up to 6.5 km each way, dearer close to a bank) to the point of the route that leaves the least left to sail. If no water joins the two he hands the wheel back and says so. If she is aground he backs her off first. Dry land stops a keel for everybody (`hard` in `sim()`). That holds while she is still leaving her berth too, and the casting-off stage ends as soon as she is clear of it in any direction. If she is ever on dry land all the same, she is put back where she last floated (`afloat`). High speed by hand (up to ×16) has no helper at all: no steering, slowing or braking.
 
 ## Heavy weather
 
