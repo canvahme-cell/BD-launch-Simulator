@@ -12,7 +12,7 @@ export function makeWater() {
     vertexShader: SEA + `varying vec3 vW,vS;varying vec2 vP;
     void main(){vec4 w=modelMatrix*vec4(position,1.);vec2 q=w.xz+uOff;
       w.y+=sea(w.xz);
-      { float p=q.x*.062+q.y*.031-uT*.9,r=q.x*-.041+q.y*.094-uT*1.05,t=q.x*.17+q.y*.13-uT*1.5;vS.z=.5*sin(p)+.32*sin(r)+.18*sin(t);vS.xy=(vec2(.062,.031)*.5*cos(p)+vec2(-.041,.094)*.32*cos(r)+vec2(.17,.13)*.18*cos(t))*(1.+.6*vS.z)*uAmp*1.7; }
+      { float p=q.x*.062+q.y*.031-uT*.9,r=q.x*-.041+q.y*.094-uT*1.05,t=q.x*.17+q.y*.13-uT*1.5;vS.z=.5*sin(p)+.32*sin(r)+.18*sin(t);float lo=.35*smoothstep(1.,2.8,uAmp),lp=q.x*.034+q.y*.021-uT*.62;vS.z+=lo*sin(lp);vS.xy=(vec2(.034,.021)*lo*cos(lp)+vec2(.062,.031)*.5*cos(p)+vec2(-.041,.094)*.32*cos(r)+vec2(.17,.13)*.18*cos(t))*(1.+.6*vS.z)*min(uAmp,2.2)*1.7; }
       #ifdef SIM
       w.y+=simY(w.xz);
       #endif
@@ -77,7 +77,7 @@ export function makeWater() {
       float sh=smoothstep(.95,.55,f);
       vec3 body=mix(uDeep,uSilt,.35+sh*.5+(a.b-.4)*.25)*L;
       { float dp=max(0.,(f-.5)*10.),cl=exp(-dp*1.5/max(nv,.25))*(1.-min(1.,wf));if(cl>.015){float bt=texture2D(tN,vP/3.1).b*.5+texture2D(tN,vP/.9).b*.5;vec3 bed=vec3(.36,.29,.18)*(.6+.75*bt)*L;float ca=pow(1.-abs(texture2D(tN,vP/5.3+vec2(uT*.03,uT*.02)+s*.05).b+texture2D(tN,vP/4.1-vec2(uT*.025,-uT*.03)).b-1.),9.);bed+=uSunC*ca*.13*max(uSun.y,0.)*(1.-uCloud*.8);body=mix(body,bed,cl*.8); }} // the bed shows through at the edge, with light playing on it
-      body*=1.+clamp(wh*.55,-.3,.45)+clamp(hh*uAmp*.22,-.22,.3)*wk;body=mix(body,(uSilt*1.5+vec3(.05,.08,.07))*L,clamp(wf*.5,0.,.55)); // churned, aerated water
+      body*=1.+clamp(wh*.55,-.3,.45)+clamp(hh*uAmp*.24,-.46,.7)*wk;body=mix(body,(uSilt*1.5+vec3(.05,.08,.07))*L,clamp(wf*.5,0.,.55)); // churned, aerated water
       #ifdef MIRROR
       F=mix(F,max(F,.27),mr);
       #endif
@@ -90,7 +90,7 @@ export function makeWater() {
       #endif
       // foam: bank lap and white caps
       float lp=f+(b.b-.5)*.05-.012*sin(uT*.8+vP.x*.05+b.b*5.);float fo=smoothstep(.535,.505,lp)*.5*smoothstep(.3,.75,c.b*.6+b.b*.45);
-      if(uAmp>.45&&wk>.03)fo+=smoothstep(.3,.95,hh+(b.b-.5)*.9)*smoothstep(.45,1.3,uAmp)*smoothstep(.5,.78,c.b*.5+a.b*.25+b.b*.3)*wk*.95; // crests break
+      if(uAmp>.45&&wk>.03)fo+=smoothstep(.3,.95,hh+(b.b-.5)*.9)*smoothstep(.45,1.3,uAmp)*smoothstep(.5,.78,c.b*.5+a.b*.25+b.b*.3)*wk*.95+smoothstep(.55,1.05,hh+(c.b-.5)*.7)*smoothstep(1.4,3.,uAmp)*smoothstep(.36,.62,c.b*.6+b.b*.4)*wk*.8+smoothstep(.6,.8,texture2D(tN,vec2(dot(vP,vec2(.78,.62))/70.,dot(vP,vec2(-.62,.78))/9.)).b*.6+c.b*.4)*smoothstep(1.3,3.,uAmp)*near*.45; // crests break and the wind draws the foam out in streaks
       fo+=smoothstep(.78,1.08,a.b*.55+b.b*.55+c.b*.18)*smoothstep(.45,.95,uChop)*near*.7;
       if(uWet>.05){for(int i=0;i<2;i++){vec2 q=vP*(i==0?2.9:4.3)+float(i)*9.7;vec2 id=floor(q);float n0=floor(uT*1.5+h21(id)*7.),k=h21(id+n0*3.1),t=fract(uT*1.5+h21(id)*7.);vec2 o=(vec2(h21(id+n0),h21(id-n0))-.5)*.5;float r=length(fract(q)-.5-o),w=.035+dist*.0012;fo+=smoothstep(w,0.,abs(r-t*.24))*(1.-t)*(1.-t)*step(k,.55)*uWet*.5*exp(-dist/30.);fo+=smoothstep(.07,0.,r)*step(t,.12)*step(k,.55)*uWet*exp(-dist/40.);}}
       { float t=c.b*.55+b.b*.3+texture2D(tN,vP/2.3-vec2(uT*.06,-uT*.04)).b*.35;float w1=min(wf,1.1);fo+=smoothstep(.8-w1*.5,1.04-w1*.3,t)*smoothstep(.03,.25,wf)*.95; }

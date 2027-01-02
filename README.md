@@ -129,6 +129,10 @@ Depth, tide height and current are estimates made for the game, not survey data.
 
 `src/pilot.ts` is what the helmsman uses when he is given the wheel away from the route: a shortest-path search over the loaded water map (35 m cells, up to 6.5 km each way, dearer close to a bank) to the point of the route that leaves the least left to sail. If no water joins the two he hands the wheel back and says so. If she is aground he backs her off first. Dry land stops a keel for everybody (`hard` in `sim()`). High speed by hand (up to ×16) has no helper at all: no steering, slowing or braking.
 
+## Heavy weather
+
+`src/env.ts` holds the sea: `WX` has the wave height of each weather (`gale` is wind and waves without rain), `YEAR.swell` in `src/season.ts` multiplies it by season, the river's own roughness and width scale it, and it dies down in the lee of a ghat. `swell()` in the shader, `vS` in `src/ground.ts` and `wave()` must stay the same formula. `forecast()` in `src/tide.ts` decides how often it blows: about a quarter of the time in winter, a third in spring, half in the rains. `fx.slam()` is the bow meeting a sea, `fx.side()` one bursting along her side. All figures are game values.
+
 ## Ghats and liveries
 
 `src/setting.ts` gives every terminal its own landing stage (`LOOK`: hull, roof, posts, covered or stayed gangway, bills, pontoon house) and its own surroundings (`SET`: shops, bazaar, sandbags, concrete blocks, rain trees, palms, hyacinth, dinghies, barges, mosque, mast). They were modelled by hand after looking at the places on Google Maps in January 2027; no image or map data is copied, sizes and the exact position of each shop are estimates. Ghats without an entry share one of five village settings. Surroundings are built a frame after the ghat and hidden when far away. `src/ship.ts` paints the main-deck plating of each launch look (waves, turquoise band, lozenges); these patterns are inspired by real launches, not exact copies of each named vessel.
