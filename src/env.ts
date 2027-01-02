@@ -10,8 +10,18 @@ export const U = {
   uNight: { value: 0 }, uCloud: { value: .3 }, uChop: { value: .3 }, uAmp: { value: .2 }, uWet: { value: 0 }, uFlash: { value: 0 },
   uTrail: { value: 1 }, uTide: { value: 0 }, uJolt: { value: 0 }, uSilt: { value: C('#6b6a48') }, uDeep: { value: C('#2f3d32') },
   uShip: { value: new THREE.Vector4() }, uShipD: { value: new THREE.Vector3(40, 6, 14) }, uShipC: { value: C('#1d6fae') },
-  uLamp: { value: new THREE.Vector4() }, uLampD: { value: new THREE.Vector3(1, 0, 0) }, tN: { value: null as THREE.Texture | null }, uSq: { value: new THREE.Vector4(-.72, -.69, 0, 0) }, tC: { value: null as THREE.Texture | null }, uMist: { value: 0 }, uSeas: { value: 0 },
+  uLamp: { value: new THREE.Vector4() }, uLampD: { value: new THREE.Vector3(1, 0, 0) }, tN: { value: null as THREE.Texture | null }, uSq: { value: new THREE.Vector4(-.72, -.69, 0, 0) }, tC: { value: null as THREE.Texture | null }, uMist: { value: 0 }, uSeas: { value: 0 }, uPlane: { value: new THREE.Vector4() },
 };
+/** The swell, the same everywhere: crests run with the wind, are sharper than the troughs and come in sets. Needs uOff, uT and uAmp. */
+const SWELL = /* glsl */`float swell(vec2 q){float h=.5*sin(q.x*.062+q.y*.031-uT*.9)+.32*sin(q.x*-.041+q.y*.094-uT*1.05)+.18*sin(q.x*.17+q.y*.13-uT*1.5);return (h+.3*(h*h-.2))*(.78+.22*sin(q.x*.0071-q.y*.0093+uT*.13))*uAmp;}
+`;
+/** Height of the surface at a scene position, for every vertex shader that lies on the water: swell, calmer over shallows, laid against the player's hull so that it never stands in her hold, and the live wake. */
+export const SEA = /* glsl */`uniform vec2 uOff;uniform float uT,uAmp,uTide;uniform sampler2D tMap,tSim;uniform vec4 uMap,uSim,uShip,uPlane;uniform vec3 uShipD;
+`+SWELL+/* glsl */`float sea(vec2 w){float far=distance(w,cameraPosition.xz);if(far>420.)return 0.;vec2 q=w+uOff;float h=swell(q)*mix(.3,1.,smoothstep(.5,.85,texture2D(tMap,q*uMap.zw).r+uTide))*(1.-smoothstep(120.,420.,far));
+  if(uPlane.w>0.){vec2 r=w-uShip.xy,l=vec2(dot(r,uShip.zw),dot(r,vec2(-uShip.w,uShip.z))),e=max(abs(l)-uShipD.xz,0.);float k=1.-smoothstep(0.,8.,length(e));if(k>0.){float c=uPlane.x+uPlane.y*l.x+uPlane.z*l.y;h=mix(h,clamp(h,c-.8,c+.25),k);}}
+  return h;}
+float simY(vec2 w){if(uSim.z<=0.)return 0.;vec2 s=(w-uSim.xy)*uSim.z;return all(greaterThan(s,vec2(.01)))&&all(lessThan(s,vec2(.99)))?texture2D(tSim,s).r*.8:0.;}
+`;
 export const COMMON = /* glsl */`
 uniform sampler2D tMap,tN; uniform float uMist; uniform vec4 uMap; uniform vec2 uOff; uniform float uT,uFog,uNight,uCloud,uChop,uAmp,uWet,uFlash;
 uniform vec3 uSun,uSunC,uAmb,uZen,uHor,uGlow,uSilt,uDeep;
@@ -74,11 +84,11 @@ const KEYS: K[] = [
   { a: 1.1, zen: '#2a72c6', hor: '#cbe2ef', glow: '#fff0d8', sun: '#fff7ea', si: 3.4, amb: '#b8cadb', ai: 1.4 },
 ];
 const WX: Record<Wx, { cloud: number; vis: number; sun: number; grey: number; chop: number; amp: number; wind: number; rain: number; dark: number }> = {
-  clear: { cloud: .32, vis: 9000, sun: 1, grey: 0, chop: .22, amp: .12, wind: .2, rain: 0, dark: 1 },
-  cloudy: { cloud: .78, vis: 7000, sun: .4, grey: .55, chop: .32, amp: .25, wind: .4, rain: 0, dark: .85 },
-  fog: { cloud: .6, vis: 300, sun: .22, grey: .9, chop: .1, amp: .05, wind: .05, rain: 0, dark: .95 },
-  rain: { cloud: .95, vis: 2300, sun: .1, grey: .9, chop: .5, amp: .4, wind: .55, rain: .6, dark: .62 },
-  storm: { cloud: 1, vis: 1500, sun: .04, grey: 1, chop: .95, amp: 1.15, wind: 1, rain: 1, dark: .4 },
+  clear: { cloud: .32, vis: 9000, sun: 1, grey: 0, chop: .22, amp: .3, wind: .2, rain: 0, dark: 1 },
+  cloudy: { cloud: .78, vis: 7000, sun: .4, grey: .55, chop: .32, amp: .48, wind: .4, rain: 0, dark: .85 },
+  fog: { cloud: .6, vis: 300, sun: .22, grey: .9, chop: .1, amp: .07, wind: .05, rain: 0, dark: .95 },
+  rain: { cloud: .95, vis: 2300, sun: .1, grey: .9, chop: .5, amp: .78, wind: .55, rain: .6, dark: .62 },
+  storm: { cloud: 1, vis: 1500, sun: .04, grey: 1, chop: .95, amp: 1.6, wind: 1, rain: 1, dark: .4 },
 };
 export const WXNAME: Record<Wx, [string, string]> = { clear: ['পরিষ্কার', 'Clear'], cloudy: ['মেঘলা', 'Cloudy'], fog: ['কুয়াশা', 'Fog'], rain: ['বৃষ্টি', 'Rain'], storm: ['কালবৈশাখী', 'Storm'] };
 
@@ -127,6 +137,8 @@ export class Env {
   }
   /** A nor'wester on its way: seconds until it breaks, and how far its cloud has climbed. */
   brew = 0; wall = 0; private brew0 = 48; gust = 0; readonly wd = { x: .78, z: .62 };
+  /** How rough this river runs in this season; how quiet it is in the lee of a ghat. */
+  rough = 1; lee = 0;
   gather(s = 48) { this.brew = this.brew0 = s; }
   setWx(w: Wx, now = false) { this.wx = w; this.brew = 0; if (now) { this.cur = { ...WX[w] }; this.wall = w === 'storm' ? 1 : 0; } }
   update(dt: number, cam: THREE.Vector3, wx: number, wz: number) {
@@ -155,10 +167,10 @@ export class Env {
     this.flash = Math.max(0, this.flash - dt * 3.2); U.uFlash.value = this.flash > .5 ? this.flash : this.flash * (Math.sin(this.flash * 40) > 0 ? 1 : .3);
     U.uMist.value = THREE.MathUtils.clamp(1 - Math.abs(this.time - 6.1) / 1.5, 0, 1) * .95 * (1 - c.wind) * (this.wx === 'fog' ? 0 : 1); if (this.flash > .02) { this.hemi.intensity += this.flash * 2.4; this.hemi.color.lerp(q.set('#dfe8ff'), this.flash * .6); U.uAmb.value.addScalar(this.flash * .7); }
     const see = c.vis * (this.wx === 'fog' || this.wx === 'storm' ? this.sight : 1); U.uFog.value = 1 / see * (1 + this.night * .15); this.fog.density = .82 / see; this.fog.color.copy(U.uHor.value).addScalar(this.flash * .3);
-    U.uNight.value = this.night; U.uCloud.value = c.cloud; U.uChop.value = c.chop; U.uWet.value = c.rain;
+    U.uNight.value = this.night; U.uCloud.value = c.cloud; U.uChop.value = Math.min(1.15, c.chop * (.6 + .4 * this.rough)); U.uWet.value = c.rain;
     // rough water only builds where the river is wide
     const open = Math.min(1, (geo.ray(wx, wz, 0, 1400, 200) + geo.ray(wx, wz, 2.1, 1400, 200) + geo.ray(wx, wz, 4.2, 1400, 200)) / 3000);
-    U.uAmp.value += (c.amp * (.3 + .7 * open) - U.uAmp.value) * k * 2;
+    U.uAmp.value += (Math.min(2, c.amp * (.15 + .85 * open) * this.rough) * (1 - this.lee * .6) - U.uAmp.value) * k * 2; eyeX = cam.x + O.x; eyeZ = cam.z + O.z;
     // water colour: black city water -> silt -> greener near the sea
     const city = THREE.MathUtils.clamp(1 - (wz - 16000) / 14000, 0, 1), sea = THREE.MathUtils.clamp((wz - 165000) / 30000, 0, 1);
     U.uSilt.value.set('#8a7a52').lerp(q.set('#4b4f3c'), city).lerp(q.set('#4f8279'), sea); U.uDeep.value.set('#4e4a33').lerp(q.set('#23281f'), city).lerp(q.set('#1d5257'), sea);
@@ -170,8 +182,10 @@ export class Env {
   }
 }
 const texSin = (t: number) => Math.sin(t * .7) * .6 + Math.sin(t * 1.9 + 1) * .4;
+let eyeX = 0, eyeZ = 0;
 /** Same waves as the water vertex shader (window-relative coordinates). */
 export function wave(x: number, z: number) {
   const a = U.uAmp.value, t = U.uT.value, u = x - geo.win.x, v = z - geo.win.z;
-  return a * (.5 * Math.sin(u * .062 + v * .031 + t * .9) + .32 * Math.sin(u * -.041 + v * .094 + t * 1.25) + .18 * Math.sin(u * .17 + v * -.13 + t * 1.9));
+  const far = Math.hypot(x - eyeX, z - eyeZ); if (far > 420 || a < .004) return 0; const s = Math.min(1, Math.max(0, (geo.water0(x, z) + geo.tide - .5) / .35)), e = Math.max(0, (far - 120) / 300), h = .5 * Math.sin(u * .062 + v * .031 - t * .9) + .32 * Math.sin(u * -.041 + v * .094 - t * 1.05) + .18 * Math.sin(u * .17 + v * .13 - t * 1.5);
+  return a * (h + .3 * (h * h - .2)) * (.78 + .22 * Math.sin(u * .0071 - v * .0093 + t * .13)) * (.3 + .7 * s * s * (3 - 2 * s)) * (1 - e * e * (3 - 2 * e));
 }

@@ -75,3 +75,6 @@ export function river(x: number, z: number): [string, string] {
   if (z > 185000) return ['বঙ্গোপসাগরের মুখ', 'Mouth of the Bay'];
   return ['মেঘনা', 'Meghna'];
 }
+/** How high the waves run on each river, the open Meghna in fair spring weather being 1. Game figures: narrow city water is nearly flat, the confluence and the mouths are the worst. */
+const ROUGH: Record<string, number> = { Buriganga: .3, Dhaleshwari: .5, 'Padma-Meghna confluence': 1.3, Kirtankhola: .55, Andharmanik: .7, 'Rabnabad channel': 1.1, Agunmukha: 1.35, 'Lohalia-Laukathi': .4, Payra: .8, Tentulia: .95, 'Mouth of the Bay': 1.45, Meghna: 1.1 };
+export const rough = (x: number, z: number) => ROUGH[river(x, z)[1]] ?? 1;

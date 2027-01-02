@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMMON, U, O } from './env';
+import { COMMON, SEA, U, O } from './env';
 import './wake';
 /** River surface: one draw call, no extra render passes. Reflections of banks and the ship are traced in the shader. */
 export function makeWater() {
@@ -9,15 +9,15 @@ export function makeWater() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     uniforms: U as any, defines: { HI: 1 } as Record<string, number>,
-    vertexShader: `uniform vec2 uOff;uniform float uT,uAmp;uniform sampler2D tSim;uniform vec4 uSim;varying vec3 vW;varying vec2 vP;
-    void main(){vec4 w=modelMatrix*vec4(position,1.);vec2 q=w.xz+uOff;float r=length(position.xz);
-      float h=.5*sin(q.x*.062+q.y*.031+uT*.9)+.32*sin(q.x*-.041+q.y*.094+uT*1.25)+.18*sin(q.x*.17+q.y*-.13+uT*1.9);
-      w.y+=h*uAmp*(1.-smoothstep(90.,420.,r));
+    vertexShader: SEA + `varying vec3 vW,vS;varying vec2 vP;
+    void main(){vec4 w=modelMatrix*vec4(position,1.);vec2 q=w.xz+uOff;
+      w.y+=sea(w.xz);
+      { float p=q.x*.062+q.y*.031-uT*.9,r=q.x*-.041+q.y*.094-uT*1.05,t=q.x*.17+q.y*.13-uT*1.5;vS.z=.5*sin(p)+.32*sin(r)+.18*sin(t);vS.xy=(vec2(.062,.031)*.5*cos(p)+vec2(-.041,.094)*.32*cos(r)+vec2(.17,.13)*.18*cos(t))*(1.+.6*vS.z)*uAmp*1.7; }
       #ifdef SIM
-      vec2 su=(w.xz-uSim.xy)*uSim.z;if(uSim.z>0.&&all(greaterThan(su,vec2(.01)))&&all(lessThan(su,vec2(.99))))w.y+=texture2D(tSim,su).r*.8;
+      w.y+=simY(w.xz);
       #endif
       vW=w.xyz;vP=q;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: COMMON + /* glsl */`varying vec3 vW;varying vec2 vP;uniform vec4 uShip,uLamp;uniform vec3 uShipD,uShipC,uLampD;uniform sampler2D tSim,tRef;uniform vec4 uSim;uniform mat4 uRM;uniform float uMK;
+    fragmentShader: COMMON + /* glsl */`varying vec3 vW,vS;varying vec2 vP;uniform vec4 uShip,uLamp;uniform vec3 uShipD,uShipC,uLampD;uniform sampler2D tSim,tRef;uniform vec4 uSim;uniform mat4 uRM;uniform float uMK;
     vec2 box(vec3 o,vec3 d){vec3 i=1./(d+vec3(1e-5)),a=(-uShipD-o)*i,b=(uShipD-o)*i,mn=min(a,b),mx=max(a,b);return vec2(max(max(mn.x,mn.y),mn.z),min(min(mx.x,mx.y),mx.z));}
     vec3 toShip(vec3 v){return vec3(v.x*uShip.z+v.z*uShip.w,v.y,-v.x*uShip.w+v.z*uShip.z);}
     void main(){
@@ -27,6 +27,8 @@ export function makeWater() {
       float near=exp(-dist/700.);
       vec2 s=((a.rg-.502)*1.1+(vec2(-b.g,b.r)+vec2(.502,-.502))*.9)*(.35+uChop)+(c.rg-.502)*(.32+uChop*.7)*near;
       s*=mix(.35,1.,near);
+      // the slope of the swell itself, so that every wave has a lit face and a dark one
+      float wk=exp(-dist/520.)*smoothstep(.5,.85,f),hh=vS.z;s+=vS.xy*wk;
       float wf=0.,wh=0.;
       #ifdef SIM
       vec2 su=(vW.xz-uSim.xy)*uSim.z;
@@ -75,7 +77,7 @@ export function makeWater() {
       float sh=smoothstep(.95,.55,f);
       vec3 body=mix(uDeep,uSilt,.35+sh*.5+(a.b-.4)*.25)*L;
       { float dp=max(0.,(f-.5)*10.),cl=exp(-dp*1.5/max(nv,.25))*(1.-min(1.,wf));if(cl>.015){float bt=texture2D(tN,vP/3.1).b*.5+texture2D(tN,vP/.9).b*.5;vec3 bed=vec3(.36,.29,.18)*(.6+.75*bt)*L;float ca=pow(1.-abs(texture2D(tN,vP/5.3+vec2(uT*.03,uT*.02)+s*.05).b+texture2D(tN,vP/4.1-vec2(uT*.025,-uT*.03)).b-1.),9.);bed+=uSunC*ca*.13*max(uSun.y,0.)*(1.-uCloud*.8);body=mix(body,bed,cl*.8); }} // the bed shows through at the edge, with light playing on it
-      body*=1.+clamp(wh*.55,-.3,.45);body=mix(body,(uSilt*1.5+vec3(.05,.08,.07))*L,clamp(wf*.5,0.,.55)); // churned, aerated water
+      body*=1.+clamp(wh*.55,-.3,.45)+clamp(hh*uAmp*.22,-.22,.3)*wk;body=mix(body,(uSilt*1.5+vec3(.05,.08,.07))*L,clamp(wf*.5,0.,.55)); // churned, aerated water
       #ifdef MIRROR
       F=mix(F,max(F,.27),mr);
       #endif
@@ -88,6 +90,7 @@ export function makeWater() {
       #endif
       // foam: bank lap and white caps
       float lp=f+(b.b-.5)*.05-.012*sin(uT*.8+vP.x*.05+b.b*5.);float fo=smoothstep(.535,.505,lp)*.5*smoothstep(.3,.75,c.b*.6+b.b*.45);
+      if(uAmp>.45&&wk>.03)fo+=smoothstep(.3,.95,hh+(b.b-.5)*.9)*smoothstep(.45,1.3,uAmp)*smoothstep(.5,.78,c.b*.5+a.b*.25+b.b*.3)*wk*.95; // crests break
       fo+=smoothstep(.78,1.08,a.b*.55+b.b*.55+c.b*.18)*smoothstep(.45,.95,uChop)*near*.7;
       if(uWet>.05){for(int i=0;i<2;i++){vec2 q=vP*(i==0?2.9:4.3)+float(i)*9.7;vec2 id=floor(q);float n0=floor(uT*1.5+h21(id)*7.),k=h21(id+n0*3.1),t=fract(uT*1.5+h21(id)*7.);vec2 o=(vec2(h21(id+n0),h21(id-n0))-.5)*.5;float r=length(fract(q)-.5-o),w=.035+dist*.0012;fo+=smoothstep(w,0.,abs(r-t*.24))*(1.-t)*(1.-t)*step(k,.55)*uWet*.5*exp(-dist/30.);fo+=smoothstep(.07,0.,r)*step(t,.12)*step(k,.55)*uWet*exp(-dist/40.);}}
       { float t=c.b*.55+b.b*.3+texture2D(tN,vP/2.3-vec2(uT*.06,-uT*.04)).b*.35;float w1=min(wf,1.1);fo+=smoothstep(.8-w1*.5,1.04-w1*.3,t)*smoothstep(.03,.25,wf)*.95; }

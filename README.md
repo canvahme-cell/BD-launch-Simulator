@@ -101,3 +101,11 @@ Depth, tide height and current are estimates made for the game, not survey data.
 - **Bridge**: compass card, rudder bar, drift arrow and radar in `src/bridge.ts`. Wind and stream also push her while berthing. Storms build up in `weather()`; breakdown and tow in `breakdown()` and `towing()`.
 - **Ghat life**: porters, hawkers, rickshaws in `src/bustle.ts`; announcements, crowd, birds and a soft wordless call to prayer in `src/ambience.ts`, all synthesised.
 - **Replay** with six cameras (`SHOTS`), and cruising together for up to seven (`cruise()`).
+
+## Sea, collisions and the telegraph
+
+- **Waves** (`SWELL`/`SEA` in `src/env.ts`, and the same sum in `wave()`): one surface shared by the water, the foam, the wakes and every hull. Height = weather × width of the river × `rough()` of that river (`src/data.ts`) × season (`src/season.ts`). These are game figures, not measurements.
+- **Motion**: the launch answers the waves under her bow, stern and sides as a spring (`ride` in `src/main.ts`), so a big sea rolls her more.
+- **Collisions** are always on, also with the helmsman at speed. A hard blow locks the two ships together (`lockUp`); going astern frees them. Traffic is never removed within 1.5 km of the player.
+- **Telegraph**: a lever to drag; the gong rings the order and the engine room answers a second later.
+- **Radar** (`Ppi` in `src/bridge.ts`) shows only things that exist in the scene, painted as the beam passes; land hides what lies behind it. There is no random clutter.

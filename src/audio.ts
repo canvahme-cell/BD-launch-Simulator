@@ -37,3 +37,11 @@ export function ding(up = true) { if (!ac) return; const t = ac.currentTime; (up
 /** For the music and the loudspeaker. */
 export const bus = () => ac ? { ac, master, noise } : null;
 export function siren() { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; for (let i = 0; i < 4; i++) { o.frequency.setValueAtTime(620, t + i * .6); o.frequency.linearRampToValueAtTime(1050, t + i * .6 + .3); o.frequency.linearRampToValueAtTime(620, t + i * .6 + .6); } g.gain.setValueAtTime(.09, t); g.gain.setValueAtTime(.09, t + 2); g.gain.linearRampToValueAtTime(0, t + 2.4); o.connect(g).connect(master); o.start(t); o.stop(t + 2.5); }
+/** The engine-room telegraph: a ratchet as the lever passes a notch, then the brass gong struck twice, "kring-kring". The engine room answers a little later, lower and from below deck. */
+export function gong(vol = 1, reply = false) {
+  if (!ac || vol < .01) return; const t0 = ac.currentTime, out = ac.createBiquadFilter(); out.type = 'lowpass'; out.frequency.value = reply ? 2600 : 9000; out.connect(master); if (!reply) { burst('bandpass', 3200, 1500, .16 * vol, .045); setTimeout(() => burst('bandpass', 2300, 1100, .12 * vol, .05), 55); }
+  const at = reply ? [0, .17] : [.05, .13, .21, .36, .44, .52], f0 = reply ? 940 : 1240; // the clapper rattles on each stroke
+  at.forEach((d, i) => { for (const [r, k, len] of [[1, .5, 1], [2.02, .34, .75], [2.74, .3, .6], [4.1, .2, .4], [5.43, .14, .26], [7.9, .07, .14]]) { const o = ac!.createOscillator(), g = ac!.createGain(), t = t0 + d, e = (reply ? .8 : i === 2 || i === 5 ? .95 : .3) * len; o.frequency.value = f0 * r * (1 + (i % 2) * .0015); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.2 * k * vol * (reply ? .6 : 1), t + .003); g.gain.exponentialRampToValueAtTime(.0002, t + e); o.connect(g).connect(out); o.start(t); o.stop(t + e + .05); } });
+}
+/** A sea breaking on the bow. */
+export const slap = (v: number) => { burst('lowpass', 420, 70, Math.min(.6, .18 + v * .3), .7); burst('bandpass', 1500, 500, Math.min(.4, .1 + v * .25), 1.1); };
